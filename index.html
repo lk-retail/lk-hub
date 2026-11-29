@@ -123,7 +123,7 @@ window.addEventListener('unhandledrejection', function (e) { var r = e && e.reas
 // ================= i18n =================
 var L = localStorage.getItem('lk_lang') || 'id';
 var T = {
- login:['Masuk','登录'], nick:['Nama login','登录名'], pw:['Password','密码'], wrong:['Nama login atau password salah. Cek lagi.','登录名或密码不对，请检查后重试'],
+ login:['Masuk','登录'], nick:['Nama login','登录名'], pw:['Password','密码'], wrong:['Password salah. Cek lagi (huruf besar/kecil berpengaruh).','密码不对，请再检查一下（区分大小写）'],
  newpw:['Password baru (min. 10 karakter: huruf besar, huruf kecil, angka)','新密码（至少 10 位，要有大写字母、小写字母和数字）'], newpw2:['Ketik ulang password baru','再输入一次新密码'], save:['Simpan password','保存新密码'],
  mustchange:['Ganti password dulu: ini login pertamamu, atau password lama belum memenuhi aturan baru (LK Hub min. 10 karakter).','请先改密码：第一次登录，或者原来的密码不符合新规则（LK Hub 密码至少 10 位）'], pwdiff:['Kedua password tidak sama, atau belum memenuhi syarat (min. 10 karakter, ada huruf besar, huruf kecil dan angka; tanpa urutan mudah seperti 1234 / abcd / aaaa, tanpa kata umum seperti password / sayang / lkvape, tanpa nama panggilan atau ID kamu)','两次输入不一致，或者不符合要求（至少 10 位，要有大写字母、小写字母和数字；不能有 1234、abcd、aaaa 这类简单组合，不能用 password、sayang、lkvape 这类常见词，不能包含自己的简称或工号）'],
  menu:['Mau mengerjakan apa?','请选择要做的检查'], honesty:['Semua foto otomatis diberi watermark waktu dan lokasi saat diambil. Harap isi sesuai kondisi sebenarnya. Jika ditemukan pemalsuan data, akan ditindak sesuai peraturan perusahaan.','所有照片拍摄时会自动加上时间和定位水印，请按真实情况填写。如发现数据作假，将按公司制度追究责任。'], honestyShort:['Foto diberi tanda waktu & lokasi. Ambil langsung di toko, sesuai kondisi sebenarnya.','照片带时间和定位水印，请在门店现场如实拍摄。'], honestyTitle:['Penting','重要提示'], std:['Inspeksi Standar Toko','门店标准化检核'], spot:['Stock Opname Acak','库存抽检'],
@@ -217,7 +217,7 @@ function pump(){if(busy||!S.v||!S.token||!S.v.visitId){setSync();return;}setSync
 function upOne(id){var v=S.v,m=v.media[id];inflight[id]=1;
  mget(id,function(data){if(!data){delete v.media[id];delete inflight[id];saveDraft();return pump();}
   run('uploadFile',[S.token,v.visitId,m.name,m.mime,data.split(',')[1]],function(res){delete inflight[id];if(v.media[id])v.media[id].url=res.url;mdel(id);saveDraft();if(S.v===v&&!pending())upDone();if(document.getElementById('subBtn'))render();pump();},
-   function(){delete inflight[id];var f=0;if(v.media[id]){f=v.media[id].fail=(v.media[id].fail||0)+1;saveDraft();}if(document.getElementById('upBox'))render();setTimeout(pump,f<=1?3000:15000);});});}
+   function(e){delete inflight[id];var f=0;if(v.media[id]){f=v.media[id].fail=(v.media[id].fail||0)+1;saveDraft();}try{if(f===1)LKCAM.log('upload_fail','visit',String(e||'').slice(0,120),{store:v.storeId});}catch(x){}if(document.getElementById('upBox'))render();setTimeout(pump,f<=1?3000:15000);});});}
 setInterval(pump,20000);
 function pending(){return S.v?Object.keys(S.v.media).filter(function(k){return !S.v.media[k].url}).length:0;}
 // 提交页的上传状态框：已等几秒；超过 1 分钟给提示和「重新上传」；超过 2 分钟自动记一笔给管理层
@@ -281,7 +281,7 @@ function geoLine(){var g=S.lastGeo;if(S.geoBusy)return '📍 '+(L==='zh'?'正在
   return '<span style="color:#b3261e">⚠️ '+(S.v.visitId?(zh?'离门店约 '+fmtD(d)+'，会记为「离门店较远」。（只做记录，可以继续）':'Jarak ke toko ±'+fmtD(d)+', akan dicatat "jauh dari toko". (Hanya dicatat, tetap bisa lanjut)'):(zh?'离 '+esc(st.name)+' 约 '+fmtD(d)+'，请确认门店没选错。（只做记录，可以继续）':'Jarak ke '+esc(st.name)+' ±'+fmtD(d)+'. Pastikan toko yang dipilih sudah benar. (Hanya dicatat, tetap bisa lanjut)'))+'</span>';}
  return '<span style="color:#b3261e">📍 '+(L==='zh'?'还没打开定位，不然没法开始和提交检查 · ':'Lokasi belum aktif, inspeksi tidak bisa dimulai/dikirim · ')+'</span><a href="#" onclick="geoHelp();return false" style="color:#b3261e;font-weight:700">'+(L==='zh'?'怎么打开 ›':'Caranya ›')+'</a> · <a href="#" onclick="askGeo();return false">'+(L==='zh'?'重试':'coba lagi')+'</a>';}
 function askGeo(){S.geoBusy=1;render();getGeo(function(g){S.geoBusy=0;if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}render();});}
-function takePhoto(tag,front,cb,album){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!album)inp.setAttribute('capture',front?'user':'environment');
+function takePhoto(tag,front,cb,album){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!album){inp.setAttribute('capture',front?'user':'environment');inp.setAttribute('data-step','visit.'+String(tag||''));inp.setAttribute('data-hint',String((window.PH_LBL||{})[tag]||tag||''));}
  inp.onchange=function(){var file=inp.files[0];if(!file)return;var lim=album?30:5;if(file.lastModified&&Date.now()-file.lastModified>lim*60000){toast(album?(L==='zh'?'这张照片超过 30 分钟了，请用 30 分钟内收到或截的图':'Foto ini lebih dari 30 menit. Pakai foto/screenshot dalam 30 menit terakhir'):t('photoOld'));return;}
   var img=new Image();img.onload=function(){var max=1600,w=img.width,h=img.height,r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
    var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
@@ -326,7 +326,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER = '20261126210652';
+var APP_VER = '20261129180000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 function render(){var lb=document.getElementById('langBtn');if(lb)lb.innerHTML=langLbl();var dk=S._desk=!!(S.token&&!S.mustChange&&deskOn()),dv=document.getElementById('dnav');document.body.classList.toggle('desk',dk);document.body.classList.toggle('dv',dk&&!!S.v);render0();if(dk&&dv){dv.innerHTML=S.boot?deskNav():'';if(!S.v&&S.boot){var tb=deskTabs();if(tb)document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="dhead">'+tb+'</div>');}}else if(dv)dv.innerHTML='';var dh=dk&&document.querySelector('#app .dhead');document.body.style.setProperty('--dh',(dh?dh.offsetHeight:0)+'px');var th=document.querySelector('#app .gdtw thead');if(th)document.body.style.setProperty('--gdth',th.offsetHeight+'px');if(!dk&&window.gdCardify)gdCardify();}
@@ -553,7 +553,7 @@ function a2hsTip(){if(standalone())return '';var env=a2hsEnv();if(env==='pc')ret
 // 2026-11-22：登录过期跳回登录页时，提示固定显示在登录框上方（通用原因，分点）
 var EXPIRED=0;
 function scLogin(){return '<form onsubmit="doLogin();return false;" autocomplete="on" style="padding:18px 6px 8px"><img src="img/icon-192.png?v=4" alt="" style="width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 16px"><h2 style="text-align:center;margin:0 0 '+(EXPIRED?'6':'18')+'px;font-size:20px">LK Hub</h2>'+(EXPIRED?'<div style="text-align:center;font-size:13px;line-height:1.5;margin:0 0 14px">'+t('expired')+'</div>':'')+'<label class="fl">'+t('nick')+'</label><input id="nick" class="lin" name="username" autocomplete="username" autocapitalize="none"><label class="fl">'+t('pw')+'</label><input id="pw" class="lin" name="password" type="password" autocomplete="current-password"><div style="height:8px"></div><button class="btn" type="submit">'+t('login')+'</button><div class="small" style="text-align:right;margin-top:8px"><a href="#" style="color:#555" onclick="S.forgot=!S.forgot;render();return false">'+(L==='zh'?'忘记密码？':'Lupa password?')+'</a></div>'+(S.forgot?'<div class="small" style="margin-top:8px;padding:10px;border-radius:10px;background:#fffbea;border:1px solid #f0d36a">'+(L==='zh'?'请联系公司 IT 重置密码。重置后用初始密码登录，登录后请马上设置新密码。':'Silakan hubungi IT perusahaan untuk reset password. Setelah direset, login dengan password awal, lalu segera buat password baru.')+'</div>':'')+'</form>'+a2hsTip();}
-function doLogin(){EXPIRED=0;if(S.busyBtn)return;S.busyBtn=1;setTimeout(function(){S.busyBtn=0},4000);var n=document.getElementById('nick').value,p=document.getElementById('pw').value;busyOn(t('signingIn'));run('login',[n,p],function(r){busyOff();if(!r.ok&&r.err==='USE_TOKO'){toast(L==='zh'?'门店人员请用 LK Toko，正在跳转…':'Tim toko pakai LK Toko. Mengalihkan…');setTimeout(function(){location.href=r.url||'https://lk-retail.github.io/lk-toko/';},1500);return;}if(!r.ok&&r.err==='NO_INIT')return toast(L==='zh'?'你的初始密码还没有设置，请联系 Victory。':'Password awal kamu belum ada. Hubungi Victory.');if(!r.ok)return toast(r.err==='LOCKED'?(L==='zh'?'密码错误次数太多，请 10 分钟后再试':'Terlalu banyak salah password. Coba lagi 10 menit lagi'):t('wrong'));if(r.boot){S.boot=r.boot;try{localStorage.setItem('lk_boot_'+String(r.user.nick||'').toLowerCase(),JSON.stringify(r.boot));}catch(e){}OFF=new Date(r.boot.serverTime.replace(' ','T'))-Date.now();}S.token=r.token;S.user=r.user;S.mustChange=r.mustChange;sdmLoginBg(r.user.nick,p);if(!localStorage.getItem('lk_lang')){L=r.lang;localStorage.setItem('lk_lang',L);}try{sessStore().setItem('lk_sess',JSON.stringify({token:r.token,user:r.user}));}catch(e){}render();},function(e){busyOff();toast(t('err'));});}
+function doLogin(){EXPIRED=0;if(S.busyBtn)return;S.busyBtn=1;setTimeout(function(){S.busyBtn=0},4000);var n=document.getElementById('nick').value,p=document.getElementById('pw').value;busyOn(t('signingIn'));run('login',[n,p],function(r){busyOff();if(!r.ok&&r.err==='USE_TOKO'){toast(L==='zh'?'门店人员请用 LK Toko，正在跳转…':'Tim toko pakai LK Toko. Mengalihkan…');setTimeout(function(){location.href=r.url||'https://lk-retail.github.io/lk-toko/';},1500);return;}if(!r.ok&&r.err==='NO_INIT')return toast(L==='zh'?'你的初始密码还没有设置，请联系 Victory。':'Password awal kamu belum ada. Hubungi Victory.');if(!r.ok&&r.err==='NO_USER')return toast(L==='zh'?'找不到这个名字，请检查一下登录名（名单里的 Nickname）。':'Nama login tidak ditemukan. Cek lagi Nickname kamu.');if(!r.ok)return toast(r.err==='LOCKED'?(L==='zh'?'密码错误次数太多，请 15 分钟后再试':'Terlalu banyak salah password. Coba lagi 15 menit lagi'):t('wrong'));if(r.boot){S.boot=r.boot;try{localStorage.setItem('lk_boot_'+String(r.user.nick||'').toLowerCase(),JSON.stringify(r.boot));}catch(e){}OFF=new Date(r.boot.serverTime.replace(' ','T'))-Date.now();}S.token=r.token;S.user=r.user;S.mustChange=r.mustChange;sdmLoginBg(r.user.nick,p);if(!localStorage.getItem('lk_lang')){L=r.lang;localStorage.setItem('lk_lang',L);}try{sessStore().setItem('lk_sess',JSON.stringify({token:r.token,user:r.user}));}catch(e){}render();},function(e){busyOff();toast(t('err'));});}
 function scMyPw(){var zh=L==='zh';return '<div class="card"><h2>'+(zh?'修改密码':'Ganti password')+'</h2><label class="fl">'+(zh?'当前密码':'Password saat ini')+'</label><input id="p0" type="password" autocomplete="current-password"><label class="fl">'+t('newpw')+'</label><input id="p1" type="password" autocomplete="new-password"><label class="fl">'+t('newpw2')+'</label><input id="p2" type="password" autocomplete="new-password"><div style="height:8px"></div><button class="btn" onclick="doMyPw()">'+t('save')+'</button><button class="btn btn2" onclick="S.myPw=0;render()">'+(zh?'取消，返回首页':'Batal, kembali')+'</button></div>';}
 function pwOk(p){return p.length>=10&&/[0-9]/.test(p)&&/[a-z]/.test(p)&&/[A-Z]/.test(p);}
 function doMyPw(){var zh=L==='zh',o=document.getElementById('p0').value,a=document.getElementById('p1').value,b=document.getElementById('p2').value;if(!o)return toast(zh?'请输入当前密码':'Isi password saat ini');if(a!==b||!pwOk(a))return toast(t('pwdiff'));busyOn(zh?'正在保存…':'Menyimpan…');run('changePassword',[S.token,a,o],function(r){busyOff();if(!r.ok)return toast(r.err==='BAD_PW'?(zh?'当前密码不对':'Password saat ini salah'):t('pwdiff'));S.myPw=0;if(sdmOk())sdmLoginBg(S.user.nick,a);render();toast(zh?'密码已更新，下次登录请用新密码':'Password diperbarui. Login berikutnya pakai password baru');},function(){busyOff();toast(t('err'));});}
@@ -583,7 +583,7 @@ function acctMenu(){var zh=L==='zh',m=document.createElement('div');m.id='acm';m
 function avMenu(){var zh=L==='zh',has=!!myAv(),m=document.createElement('div');m.id='avm';m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end';m.onclick=function(e){if(e.target===m)m.remove();};
  m.innerHTML='<div style="background:#fff;width:100%;border-radius:16px 16px 0 0;padding:16px 16px 24px"><b>'+(zh?'更换头像':'Ganti foto profil')+'</b><div class="small muted" style="margin:4px 0 10px">'+(zh?'自愿上传，只显示在你自己的 LK Hub 里。建议用清楚的正脸照。':'Opsional, hanya tampil di LK Hub kamu. Sebaiknya foto wajah yang jelas.')+'</div>'
  +'<button class="btn" onclick="avPick(1)">'+(zh?'拍一张':'Ambil foto')+'</button><button class="btn btn2" onclick="avPick(0)">'+(zh?'从相册选':'Pilih dari galeri')+'</button>'+(has?'<button class="btn btn2" onclick="avSave(\'\')">'+(zh?'删除头像，改回首字母':'Hapus foto, pakai inisial')+'</button>':'')+'<button class="btn btn2" onclick="document.getElementById(\'avm\').remove()">'+(zh?'取消':'Batal')+'</button></div>';document.body.appendChild(m);}
-function avPick(cam){var i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','user');i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var n=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(img,(img.naturalWidth-n)/2,(img.naturalHeight-n)/2,n,n,0,0,160,160);URL.revokeObjectURL(url);var q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>40000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q);}avSave(d);};img.onerror=function(){toast(t('err'));};img.src=url;};i.click();}
+function avPick(cam){var i=document.createElement('input');i.type='file';i.accept='image/*';if(cam){i.setAttribute('capture','user');i.setAttribute('data-step','avatar');i.setAttribute('data-hint',L==='zh'?'头像':'Foto profil');}i.onchange=function(){var f=i.files&&i.files[0];if(!f)return;var img=new Image(),url=URL.createObjectURL(f);img.onload=function(){var n=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(img,(img.naturalWidth-n)/2,(img.naturalHeight-n)/2,n,n,0,0,160,160);URL.revokeObjectURL(url);var q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>40000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q);}avSave(d);};img.onerror=function(){toast(t('err'));};img.src=url;};i.click();}
 function avSave(d){var m=document.getElementById('avm');if(m)m.remove();busyOn(L==='zh'?'正在保存头像…':'Menyimpan foto…');run('setAvatar',[S.token,d],function(r){busyOff();S.boot.avatar=r.avatar||'';render();toast(L==='zh'?'头像已更新':'Foto profil diperbarui');},function(){busyOff();toast(t('err'));});}
 function profileCard(){var u=S.user||{},m=(S.boot&&S.boot.me)||{},nm=titleCase(m.fullName||u.fullName||u.nick),ini=nm.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(''),dl=deptLine(),av=myAv();
  return '<div class="card" style="position:relative;overflow:hidden;background:#111;color:#fff;border:0;padding:16px 16px 19px"><div onclick="acctMenu()" style="position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#bbb;cursor:pointer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></div>'
@@ -854,7 +854,7 @@ function opsCard(s,isT,dd){var zh=L==='zh',bc=s.lvl==='red'?'#d93025':s.lvl==='y
 var CEK_N={depan:['门店正面','Depan toko'],kasir:['收银台和设备','Kasir & alat'],rak:['货架和陈列','Rak & display'],tester:['试吸台','Meja tester'],promo:['本月促销','Promo bulan ini'],bersih:['店内卫生','Kebersihan dalam toko']};
 function cekN(k){var x=CEK_N[k]||[k,k];return L==='zh'?x[0]:x[1];}
 function opsPx(p){var zh=L==='zh',h='',st='class="small" style="margin-top:3px';
- if(p.cek){var c=p.cek,bad=(c.probs||[]).filter(function(x){return !x.fixed;});h+='<div '+st+'" onclick="event.stopPropagation();cekOpen(\''+c.id+'\')"><span style="color:'+(c.status==='ISSUE'?'#d93025':'#1e8e3e')+'">'+(zh?'上班检查 ':'Cek Awal Shift ')+c.time+' · '+(c.status==='ISSUE'?(zh?'有问题':'ada masalah'):'READY')+'</span>'+(bad.length?' · '+bad.map(function(x){return esc(cekN(x.item))+'：'+esc(x.problem)+(x.lapor?(zh?'（已报修）':' (sudah lapor)'):'');}).join('；'):'')+' <u style="color:#1565c0">'+(zh?'看照片':'lihat foto')+'</u></div>';}
+ if(p.cek){var c=p.cek,bad=(c.probs||[]).filter(function(x){return !x.fixed;});h+='<div '+st+'" onclick="event.stopPropagation();cekOpen(\''+c.id+'\')"><span style="color:'+(c.status==='ISSUE'?'#d93025':'#1e8e3e')+'">'+(zh?'上班检查 ':'Cek Awal Shift ')+c.time+' · '+(c.status==='ISSUE'?(zh?'有问题':'ada masalah'):'READY')+'</span>'+(bad.length?' · '+bad.map(function(x){return esc(cekN(x.item))+'：'+esc(x.problem)+(x.lapor?(zh?'（已报修）':' (sudah lapor)'):'');}).join('；'):'')+((c.na||[]).length?' · <span style="color:#888;background:#eee;border-radius:4px;padding:0 5px">'+(c.na||[]).map(function(x){return esc(cekN(x.item))+(zh?' 不适用':' tidak ada');}).join('、')+'</span>':'')+' <u style="color:#1565c0">'+(zh?'看照片':'lihat foto')+'</u></div>';}
  (p.gs||[]).forEach(function(g){h+='<div '+st+';color:#555">'+(zh?'改班次 ':'Ganti shift ')+g.time+' · '+esc(g.from||'')+' → '+esc(g.to)+' · '+esc(g.reason)+'</div>';});
  var o=p.out;if(o&&o.reason)h+='<div '+st+';color:'+(o.izinNone||(o.earlyMonth||0)>=3?'#d93025':'#555')+'">'+(zh?'提前下班 ':'Pulang awal ')+esc(o.reason)+' · '+(o.izinNone?(zh?'还没报备':'belum izin'):(zh?'已告诉 ':'izin ke ')+esc(o.izin))+(o.earlyMonth?(zh?' · 本月第 '+o.earlyMonth+' 次':' · ke-'+o.earlyMonth+' bulan ini'):'')+(o.storeEarly?(zh?' · 门店提前关门':' · toko tutup lebih awal'):'')+'</div>';
  return h;}
@@ -862,7 +862,7 @@ function cekOpen(id){S.cekV={id:id};sdmCall('opsCek',{id:id},function(r){if(S.ce
 function cekShow(){var zh=L==='zh',V=S.cekV,old=document.getElementById('cekV');if(old)old.remove();if(!V)return;var r=V.r;
  var d=document.createElement('div');d.id='cekV';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:flex-end;justify-content:center';d.onclick=function(e){if(e.target===d){S.cekV=null;d.remove();}};
  var b=!r?t('loading'):!r.ok?(zh?'读取失败':'Gagal memuat'):'<div style="font-size:17px;font-weight:700">'+esc(r.name)+' · '+r.time+' · '+(r.status==='ISSUE'?(zh?'有问题':'ada masalah'):'READY')+'</div><div class="small muted">'+(r.mins!=null?(zh?'打卡到检查完 '+r.mins+' 分钟':r.mins+' menit dari absen sampai selesai cek'):'')+'</div>'
-  +r.items.map(function(x,i){return '<div style="border-top:1px solid #eee;padding:10px 0"><b>'+(i+1)+'. '+esc(cekN(x.item))+'</b> '+(x.ok?'<span style="color:#1e8e3e">✓ OK</span>':'<span style="color:#d93025">⚠ '+esc(x.problem)+' · '+(x.fixed?(zh?'已当场改好':'sudah diperbaiki'):(zh?'现在改不了':'belum bisa diperbaiki'))+(x.lapor?(zh?' · 已报修':' · sudah lapor'):'')+'</span>')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+(x.photos||[]).map(function(u){return '<a href="'+esc(u)+'" target="_blank"><img src="'+esc(u)+'" style="width:88px;height:118px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div></div>';}).join('');
+  +r.items.map(function(x,i){return '<div style="border-top:1px solid #eee;padding:10px 0"><b>'+(i+1)+'. '+esc(cekN(x.item))+'</b> '+(x.na?'<span style="color:#777;background:#eee;border-radius:4px;padding:1px 6px">'+(zh?'不适用（本店没有）':'Tidak ada di toko ini')+'</span>'+(x.naNote?'<div class="small muted" style="margin-top:4px">'+(zh?'原因：':'Alasan: ')+esc(x.naNote)+'</div>':''):x.ok?'<span style="color:#1e8e3e">✓ OK</span>':'<span style="color:#d93025">⚠ '+esc(x.problem)+' · '+(x.fixed?(zh?'已当场改好':'sudah diperbaiki'):(zh?'现在改不了':'belum bisa diperbaiki'))+(x.lapor?(zh?' · 已报修':' · sudah lapor'):'')+'</span>')+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+(x.photos||[]).map(function(u){return '<a href="'+esc(u)+'" target="_blank"><img src="'+esc(u)+'" style="width:88px;height:118px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div></div>';}).join('');
  d.innerHTML='<div style="background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 18px 24px"><div style="text-align:right"><span onclick="S.cekV=null;document.getElementById(\'cekV\').remove()" style="font-size:22px;color:#999;cursor:pointer">✕</span></div>'+b+'</div>';
  document.body.appendChild(d);}
 function pSetM(m){S.sdP.ym=m;render();}
@@ -1006,7 +1006,7 @@ function fxV(id){var e=document.getElementById(id);return e?e.value:'';}
 function chipRow(items,cur,onc,multi){return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px">'+items.map(function(x){var on=multi?(cur||[]).indexOf(x[0])>=0:x[0]===cur;return '<button onclick="'+onc.replace('%v',String(x[0]).replace(/'/g,''))+'" style="border-radius:16px;padding:7px 13px;font-size:14px;cursor:pointer;border:1px solid '+(on?'#111':'#ccc')+';background:'+(on?'#FDCD17':'#fff')+';font-weight:'+(on?700:400)+'">'+x[1]+'</button>';}).join('')+'</div>';}
 function lbl(t,n){return '<div style="font-weight:700;font-size:14px;margin:14px 0 4px">'+t+(n?' <span class="muted" style="font-weight:400">'+n+'</span>':'')+'</div>';}
 // 照片：压缩到 1600 像素，加时间、地点、人名水印
-function fxPhoto(arr,max,tag,cb){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+function fxPhoto(arr,max,tag,cb){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.setAttribute('data-step','lapor');inp.setAttribute('data-hint',String(tag||''));
  inp.onchange=function(){var f=inp.files[0];if(!f)return;var img=new Image();img.onload=function(){var m=1600,w=img.width,h=img.height,r=Math.min(1,m/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
   var g=S.lastGeo,lines=[nowStr(),tag||'',(S.user?S.user.nick:'')+' · '+zi('报修与反馈','Perbaikan & Laporan'),g?('GPS '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)):'GPS -'];var fs=Math.max(16,Math.round(w/40));x.font='bold '+fs+'px Arial';var bh=(fs+6)*lines.length+10;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#FDCD17';lines.forEach(function(l,i){x.fillText(l,10,h-bh+fs+6+i*(fs+6));});
   if(arr.length<max)arr.push(c.toDataURL('image/jpeg',0.8));(cb||render)();};img.src=URL.createObjectURL(f);};inp.click();}
@@ -1481,7 +1481,7 @@ function scCheckin(){if(!S.geoAsked){S.geoAsked=1;setTimeout(askGeo,50);}var v=S
   h+='<button class="btn" '+(ok?'':'disabled')+' onclick="doCheckin()">'+t('next')+'</button>';}
  return h;}
 function pickStore(id){var s=S.boot.stores.find(function(x){return x.id===id});S.v.storeId=id;S.v.storeName=s?s.name:'';S.v.storeType=s?s.type:'';saveDraft();render();}
-function photoBlock(key,label,n,front,ids,album){ids=ids||[];return '<div class="slot"><div>📷 '+esc(label)+' ('+ids.length+'/'+n+')</div>'+thumbHtml(ids,n>1?key:'')+(n>1&&ids.length?'<div class="small muted" style="margin-top:4px">'+(L==='zh'?'哪张拍得不好，点那张右上角的 ✕ 删掉再重拍，其他照片不受影响':'Foto yang kurang bagus: ketuk ✕ di pojok foto itu lalu foto ulang; foto lain tetap aman')+'</div>':'')+(ids.length<n?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+')">'+t('takephoto')+'</button>'+(album?'<button class="btn btn2" onclick="snap(\''+key+'\',0,1)">'+(L==='zh'?'从相册上传照片':'Upload foto dari galeri')+'</button>':''):(n===1?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+',0,1)">'+t('retake')+'</button>':''))+'</div>';}
+function photoBlock(key,label,n,front,ids,album){ids=ids||[];(window.PH_LBL=window.PH_LBL||{})[key]=label;return '<div class="slot"><div>📷 '+esc(label)+' ('+ids.length+'/'+n+')</div>'+thumbHtml(ids,n>1?key:'')+(n>1&&ids.length?'<div class="small muted" style="margin-top:4px">'+(L==='zh'?'哪张拍得不好，点那张右上角的 ✕ 删掉再重拍，其他照片不受影响':'Foto yang kurang bagus: ketuk ✕ di pojok foto itu lalu foto ulang; foto lain tetap aman')+'</div>':'')+(ids.length<n?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+')">'+t('takephoto')+'</button>'+(album?'<button class="btn btn2" onclick="snap(\''+key+'\',0,1)">'+(L==='zh'?'从相册上传照片':'Upload foto dari galeri')+'</button>':''):(n===1?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+',0,1)">'+t('retake')+'</button>':''))+'</div>';}
 var PH={selfie:'startSelfieIds',front:'frontIds',outselfie:'endSelfieIds',group:'groupIds'};
 function snap(key,front,album,rep){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;getGeo(function(g){if(g){S.lastGeo=g;S.lastGeoAt=Date.now();if(key==='selfie')S.v.startGeo=g;if(key==='outselfie')S.v.endGeo=g;saveDraft();}});
  takePhoto(key,!!front,function(id){var p=PH[key];if(rep){var olds=key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds||[]):p?(S.v[p]||[]):((S.v.answers[key]||{}).photoIds||[]);olds.forEach(function(o){var mm=S.v.media[o];if(mm&&!mm.url&&!inflight[o]){delete S.v.media[o];mdel(o);}});}if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];b.badIds=(rep?[]:(b.badIds||[])).concat(id);}else if(p){S.v[p]=(rep?[]:(S.v[p]||[])).concat(id);}else{var a=S.v.answers[key]=S.v.answers[key]||{};a.photoIds=(rep?[]:(a.photoIds||[])).concat(id);}saveDraft();render();if(!S.lastGeo)geoNag();},!!album);}
@@ -1876,7 +1876,7 @@ function exNewPointUI(){var N=S.ex.np||{photos:[]},me=(S.ex.data||{}).me||{},g=S
 function exNpKeep(){var N=S.ex.np=S.ex.np||{photos:[]},v=function(id){var e=document.getElementById(id);return e?e.value:undefined;};
  [['np_name','name'],['np_region','region'],['np_city','city'],['np_type','store_type'],['np_addr','address'],['np_area','area'],['np_floor','floor'],['np_quote','quote'],['np_years','years'],['np_sub','sublease_ok'],['np_contact','contact'],['np_note','note']].forEach(function(x){var y=v(x[0]);if(y!==undefined)N[x[1]]=y;});}
 function exNpKeepRender(){exNpKeep();render();}
-function exNpShot(key){exNpKeep();var i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.onchange=function(){var f=(i.files||[])[0];if(!f)return;var img=new Image();img.onload=function(){var max=1600,w=img.width,hh=img.height,r=Math.min(1,max/Math.max(w,hh));w=Math.round(w*r);hh=Math.round(hh*r);
+function exNpShot(key){exNpKeep();var i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.setAttribute('data-step','expansion');i.setAttribute('data-hint',L==='zh'?'新项目现场照':'Foto lokasi baru');i.onchange=function(){var f=(i.files||[])[0];if(!f)return;var img=new Image();img.onload=function(){var max=1600,w=img.width,hh=img.height,r=Math.min(1,max/Math.max(w,hh));w=Math.round(w*r);hh=Math.round(hh*r);
   var c=document.createElement('canvas');c.width=w;c.height=hh;var x=c.getContext('2d');x.drawImage(img,0,0,w,hh);var N=S.ex.np,lab=(EX_SHOTS.find(function(s){return s[0]===key})||[])[1]||'';
   var lines=[nowStr(),(N.name||'')+' · '+lab,(S.user?S.user.nick:'')+' · '+exT('拓展踩点','Survei lokasi'),N.lat?('GPS '+Number(N.lat).toFixed(5)+', '+Number(N.lng).toFixed(5)):'GPS -'],fs=Math.max(16,Math.round(w/40));
   x.font='bold '+fs+'px Arial';var bh=(fs+6)*lines.length+10;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,hh-bh,w,bh);x.fillStyle='#FDCD17';lines.forEach(function(l,j){x.fillText(l,10,hh-bh+fs+6+j*(fs+6))});
@@ -1971,7 +1971,10 @@ function scGoods(){var G=S.gd||(gdInit(),S.gd);
 
 // ---------- 门店补货 ----------
 function gdReplUI(){var G=S.gd,D=G.data,me=D.me.r,rd=(D.rounds||[]).find(function(r){return r.id===D.round});
- var newBtn=me.admin?gdBtn(gT('开一轮补货','Buat putaran baru'),'gdNewRound()',!rd):'';
+ // 第 45 行：还有轮次在调整期（没锁定）就不能开新一轮——按钮变灰，旁边写清楚为什么
+ var opR=(D.rounds||[]).filter(function(r){return r.status==='open'}).sort(function(a,b){return a.id-b.id})[0];
+ var newBtn=me.admin?(opR?'<span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="small muted">'+gT('第 '+opR.id+' 轮还没锁定，锁定后才能开新一轮','Putaran '+opR.id+' belum dikunci. Putaran baru bisa dibuat setelah dikunci.')+'</span>'+gdBtn(gT('开一轮补货','Buat putaran baru'),'',false,true)+'</span>'
+   :gdBtn(gT('开一轮补货','Buat putaran baru'),'gdNewRound()',!rd)):'';
  if(!rd)return gdBar('<span class="muted">'+gT('还没有补货轮次。补货由 Victory 手动开一轮，系统按开轮当天的销量和库存分配。','Belum ada putaran.')+'</span><span style="margin-left:auto">'+newBtn+'</span>');
  var os=D.orders||[],cnt=function(f){return os.filter(f).length;},lk=new Date(rd.lock_at);
  var lkTxt=gdMD(lk)+' '+String(lk.getHours()).padStart(2,'0')+':00';
@@ -2013,7 +2016,7 @@ function gdNewRound(){gdCall('asof',[],function(A){var w=[],td=A&&A.today;if(td&
   if(w.length&&!confirm(w.join('，')+gT('，不是今天的。确定要开吗？',', bukan hari ini. Tetap buat putaran?')))return;gdNewRound2();});}
 function gdNewRound2(){var d=new Date(),dw=d.getDay(),toMon=dw===1?7:(8-dw)%7||7,lk=new Date(d.getTime()+toMon*864e5),sh=new Date(lk.getTime()+5*864e5);
  if(!confirm(gT('今天开一轮补货？\n· 系统按今天的销量和库存分配\n· 门店查看、运营调整到 '+gdMD(lk)+' 12:00 自动锁定\n· 仓库最晚 '+gdMD(sh)+' 发出','Buat putaran hari ini?\nKunci otomatis '+gdMD(lk)+' 12:00, kirim paling lambat '+gdMD(sh)+'.')))return;
- toast(gT('正在计算，约半分钟…','Menghitung…'));gdCall('newRound',[''],function(){S.gd.round=0;S.gd.alloc=null;S.gd.st='all';gdLoad();toast(gT('已生成','Sudah dibuat'));});}
+ toast(gT('正在计算，约半分钟…','Menghitung…'));gdCall('newRound',[''],function(){S.gd.round=0;S.gd.alloc=null;S.gd.st='all';gdLoad();toast(gT('已生成','Sudah dibuat'));},function(e){if(String(e).indexOf('ROUND_OPEN')>=0){toast(gT('还有一轮没锁定，锁定后才能开新一轮','Masih ada putaran yang belum dikunci'));gdLoad();return;}toast(t('err'));});}
 function gdLock(id){if(!confirm(gT('现在就锁定？锁定后运营不能再改，仓库开始确认。','Kunci sekarang? Ops tidak bisa ubah lagi.')))return;gdCall('lock',[id],function(){gdLoad();});}
 
 // ---------- 一家店的补货单 ----------
@@ -2283,6 +2286,229 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
  function close(){if(!V)return;V.off&&V.off();document.removeEventListener('keydown',key);V.d.remove();V=null;}
  window.pzOpen=function(list,idx){open(list,idx||0);};
  document.addEventListener('click',function(e){var el=e.target;if(!isPhoto(el)||V)return;var g=group(el);e.preventDefault();e.stopPropagation();open(g.map(function(x){return x.currentSrc||x.src;}),Math.max(0,g.indexOf(el)));},true);
+})();
+</script>
+<script>
+// ===== LK 共用拍照：页面内相机（待开发第 58 行，2026-11-27 / 28 Victory 定）=====
+// LK Toko 和 LK Hub 同一份代码。所有「现场拍照」的地方（<input type="file" capture>）都先打开页面内相机，不跳手机相机 App：
+//   · 常驻「Pakai kamera HP」按钮，店员可以自己换成手机相机（晚上锁门照等暗处用）；
+//   · 页面内相机打不开 → 说明原因，点一下用手机相机；同时记住这台手机，7 天内直接用手机相机，7 天后再试一次页面内相机；
+//   · 尽量用手机给的最高清晰度；手机支持就显示闪光灯，点画面对焦；拍完太暗就提示（重拍 / 手机相机 / 照样用）；
+//   · 后台记下：打不开、点了手机相机、用手机相机回来照片丢了、太暗（devLog，只记次数和机型）。
+// 拍到的照片照旧交给原来的处理（压缩、水印、上传），各页面不用改。从相册选文件的地方（没有 capture）不受影响。
+(function () {
+  if (window.LKCAM) return;
+  var CAM = window.LKCAM = {};
+  var FAIL_KEY = 'lk_cam_fail', LOST_KEY = 'lk_cam_native', DAY = 864e5;
+  var zh = function () { try { return L === 'zh'; } catch (e) { return false; } };
+  var T = function (a, b) { return zh() ? a : b; };
+  var api = function () { try { return API; } catch (e) { return ''; } };
+  var ver = function () { try { return APP_VER; } catch (e) { return ''; } };
+  var store = function () { try { return (S.home && S.home.store && S.home.store.id) || (S.visit && S.visit.storeId) || ''; } catch (e) { return ''; } };
+  var tok = function () { try { return (S.sess && S.sess.token) || (S.token) || null; } catch (e) { return null; } };
+  function log(kind, step, reason, detail) {
+    try {
+      if (!api()) return;
+      fetch(api(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true,
+        body: JSON.stringify({ fn: 'devLog', args: [tok(), { kind: kind, step: step || '', store: store(), reason: String(reason || '').slice(0, 200), ua: navigator.userAgent.slice(0, 300), ver: ver(), detail: detail || {} }] }) }).catch(function () {});
+    } catch (e) {}
+  }
+  CAM.log = log;
+  function failAt() { try { return Number(localStorage.getItem(FAIL_KEY)) || 0; } catch (e) { return 0; } }
+  function remembered() { var t = failAt(); return t && Date.now() - t < 7 * DAY; }
+  function remember() { try { localStorage.setItem(FAIL_KEY, String(Date.now())); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(FAIL_KEY); } catch (e) {} }
+  function stepOf(inp) { return inp.getAttribute('data-step') || inp.id || ''; }
+  function hintOf(inp) { return inp.getAttribute('data-hint') || ''; }
+
+  // ---------- 用手机相机：记下"去拍照了"，回来时页面如果被系统重开，就知道照片丢了 ----------
+  function goNative(inp, why) {
+    try { sessionStorage.setItem(LOST_KEY, JSON.stringify({ step: stepOf(inp), t: Date.now() })); } catch (e) {}
+    var clear = function () { try { sessionStorage.removeItem(LOST_KEY); } catch (e) {} inp.removeEventListener('change', clear); };
+    inp.addEventListener('change', clear);
+    if (why) log('cam_native', stepOf(inp), why);
+    inp._lkNative = true; NATIVE_CLICK.call(inp);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    setTimeout(function () { try { sessionStorage.removeItem(LOST_KEY); } catch (e) {} }, 2500);   // 页面还活着回来 = 没丢
+  });
+  (function lostCheck() {
+    try {
+      var x = JSON.parse(sessionStorage.getItem(LOST_KEY) || 'null'); sessionStorage.removeItem(LOST_KEY);
+      if (x && Date.now() - x.t < 10 * 60000) {
+        log('cam_lost', x.step, 'page_reload');
+        setTimeout(function () { msg(T('刚才拍的照片没保存上：手机在拍照时把浏览器关掉了。请重新拍，这次用页面里的相机拍。', 'Foto tadi tidak tersimpan karena HP menutup browser saat kamera dibuka. Silakan foto ulang pakai kamera di halaman ini.'), null); }, 1500);
+      }
+    } catch (e) {}
+  })();
+
+  // ---------- 拦截：所有带 capture 的文件框（页面里的 label 点击 + 脚本里 .click()）----------
+  var NATIVE_CLICK = HTMLInputElement.prototype.click;
+  function want(inp) { return inp && inp.tagName === 'INPUT' && inp.type === 'file' && inp.hasAttribute('capture'); }
+  function canInline() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext !== false; }
+  function route(inp) {
+    if (remembered()) return goNative(inp, '');   // 这台手机之前打不开，7 天内直接用手机相机
+    if (!canInline()) { remember(); log('cam_fail', stepOf(inp), 'NO_MEDIA'); return explain(inp, 'NO_MEDIA'); }
+    open(inp);
+  }
+  HTMLInputElement.prototype.click = function () {
+    if (want(this) && !this._lkNative) return route(this);
+    this._lkNative = false; return NATIVE_CLICK.call(this);
+  };
+  document.addEventListener('click', function (e) {
+    var inp = e.target;
+    if (!want(inp)) return;
+    if (inp._lkNative) { inp._lkNative = false; return; }
+    e.preventDefault(); route(inp);
+  }, true);
+  // 7 天到了：下次再试一次页面内相机；能用就清掉记号
+  if (failAt() && !remembered()) forget();
+
+  // ---------- 小提示框（打不开时说明原因 + 一个按钮用手机相机）----------
+  function msg(text, btn, onBtn) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;font-family:inherit';
+    d.innerHTML = '<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))">' +
+      '<div style="font-size:16px;line-height:1.5;color:#111">' + text + '</div>' +
+      (btn ? '<button data-b style="display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#FDCD17;color:#111;font-size:17px;font-weight:800;font-family:inherit">' + btn + '</button>' : '') +
+      '<button data-x style="display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#f1f1ef;color:#333;font-size:15px;font-family:inherit">' + T(btn ? '取消' : '知道了', btn ? 'Batal' : 'OK') + '</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('[data-x]').onclick = function () { d.remove(); };
+    if (btn) d.querySelector('[data-b]').onclick = function () { d.remove(); onBtn && onBtn(); };
+  }
+  function explain(inp, why) {
+    var r = /NotAllowed|Permission|Security/i.test(why) ? T('相机没有权限。请点地址栏左边的 🔒 → 权限 → 相机 → 允许；或者在手机「设置」里允许 Chrome 使用相机。现在先用手机相机拍。', 'Kamera belum diizinkan. Ketuk ikon 🔒 di kiri alamat web → Izin → Kamera → Izinkan, atau izinkan kamera untuk Chrome di Pengaturan HP. Sekarang pakai kamera HP dulu.')
+      : why === 'NO_MEDIA' ? T('这个浏览器打不开页面里的相机。请用 Chrome 或主屏上的图标打开，不要从 WhatsApp 里点链接。现在先用手机相机拍。', 'Browser ini tidak bisa membuka kamera di halaman. Buka lewat Chrome atau ikon di layar utama, jangan dari link WhatsApp. Sekarang pakai kamera HP dulu.')
+      : /NotReadable|TrackStart|Abort/i.test(why) ? T('相机正被别的 App 占用。先关掉别的 App 里的相机；现在先用手机相机拍。', 'Kamera sedang dipakai aplikasi lain. Sekarang pakai kamera HP dulu.')
+      : T('页面里的相机打不开。现在先用手机相机拍。', 'Kamera di halaman tidak bisa dibuka. Sekarang pakai kamera HP dulu.');
+    msg(r, T('用手机相机拍', 'Buka kamera HP'), function () { goNative(inp, ''); });
+  }
+
+  // ---------- 页面内相机 ----------
+  var css = '#lkcam{position:fixed;inset:0;z-index:99999;background:#000;color:#fff;font-family:inherit;display:flex;flex-direction:column;touch-action:none}' +
+    '#lkcam .top{display:flex;align-items:flex-start;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(#000c,#0000);position:absolute;left:0;right:0;top:0;z-index:2}' +
+    '#lkcam .x{width:44px;height:44px;border-radius:22px;border:0;background:#0008;color:#fff;font-size:24px;line-height:44px;flex:none}' +
+    '#lkcam .hint{flex:1;font-size:15px;font-weight:700;line-height:1.35;padding-top:4px;text-shadow:0 1px 3px #000}' +
+    '#lkcam .sp{width:44px;flex:none}' +
+    '#lkcam .view{flex:1;position:relative;overflow:hidden}' +
+    '#lkcam video,#lkcam canvas.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}' +
+    '#lkcam .ring{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid #FDCD17;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}' +
+    '#lkcam .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:#000}' +
+    '#lkcam .side{width:96px;flex:none;display:flex}' +
+    '#lkcam .side.r{justify-content:flex-end}' +
+    '#lkcam .hp{border:1.5px solid #fff9;background:transparent;color:#fff;border-radius:18px;padding:8px 10px;font-size:12px;font-weight:700;line-height:1.2;font-family:inherit;text-align:center}' +
+    '#lkcam .shut{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000;flex:none}' +
+    '#lkcam .shut:active{transform:scale(.94)}' +
+    '#lkcam .fl{width:48px;height:48px;border-radius:24px;border:0;background:#ffffff22;color:#fff;font-size:22px}' +
+    '#lkcam .fl.on{background:#FDCD17;color:#000}' +
+    '#lkcam .b2{flex:1;padding:15px 8px;border-radius:12px;border:0;font-size:16px;font-weight:800;font-family:inherit}' +
+    '#lkcam .b2.g{background:#2a2a2a;color:#fff}#lkcam .b2.y{background:#FDCD17;color:#111}#lkcam .b2.s{flex:.9;background:transparent;color:#fff;border:1.5px solid #fff9;font-size:14px}' +
+    '#lkcam .dark{position:absolute;left:12px;right:12px;bottom:12px;background:#FDCD17;color:#111;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:700;line-height:1.4;z-index:2}' +
+    '#lkcam .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#ccc}';
+  function addCss() { if (document.getElementById('lkcamcss')) return; var s = document.createElement('style'); s.id = 'lkcamcss'; s.textContent = css; document.head.appendChild(s); }
+
+  var cur = null;   // { inp, stream, track, el, facing, torch }
+  function stop() { if (cur && cur.stream) cur.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); if (cur) cur.stream = null; }
+  function close() { stop(); if (cur && cur.el) cur.el.remove(); document.documentElement.style.overflow = ''; cur = null; }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function open(inp) {
+    addCss(); if (cur) close();
+    var facing = inp.getAttribute('capture') === 'user' ? 'user' : 'environment';
+    var el = document.createElement('div'); el.id = 'lkcam';
+    el.innerHTML = '<div class="top"><button class="x" aria-label="close">×</button><div class="hint">' + esc(hintOf(inp) || T('拍照', 'Ambil foto')) + '</div><div class="sp"></div></div>' +
+      '<div class="view"><video playsinline muted autoplay' + (facing === 'user' ? ' style="transform:scaleX(-1)"' : '') + '></video><div class="ring"></div><div class="wait">' + T('正在打开相机…', 'Membuka kamera…') + '</div></div>' +
+      '<div class="bar"></div>';
+    document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
+    cur = { inp: inp, el: el, facing: facing, torch: false };
+    el.querySelector('.x').onclick = close;
+    live();
+  }
+  function liveBar() {
+    var c = cur, bar = c.el.querySelector('.bar');
+    bar.innerHTML = '<div class="side"><button class="hp">' + T('用手机相机', 'Pakai kamera HP') + '</button></div><button class="shut" aria-label="shoot"></button><div class="side r">' +
+      (c.hasTorch ? '<button class="fl' + (c.torch ? ' on' : '') + '" aria-label="flash">⚡</button>' : '') + '</div>';
+    bar.querySelector('.hp').onclick = function () { var inp = c.inp; close(); goNative(inp, 'button'); };
+    bar.querySelector('.shut').onclick = shoot;
+    var fl = bar.querySelector('.fl');
+    if (fl) fl.onclick = function () { c.torch = !c.torch; c.track.applyConstraints({ advanced: [{ torch: c.torch }] }).catch(function () { c.torch = false; }); liveBar(); };
+  }
+  function live() {
+    var c = cur; if (!c) return;
+    var v = c.el.querySelector('video'), done = false;
+    c.el.querySelector('.view').querySelectorAll('canvas.pv,.dark').forEach(function (n) { n.remove(); });
+    v.style.display = ''; liveBar();
+    var fail = function (why) {
+      if (done || cur !== c) return; done = true;
+      var inp = c.inp; close(); remember(); log('cam_fail', stepOf(inp), why); explain(inp, why);
+    };
+    var timer = setTimeout(function () { fail('TIMEOUT'); }, 9000);
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: c.facing }, width: { ideal: 3840 }, height: { ideal: 2160 } } }).then(function (st) {
+      if (cur !== c) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      c.stream = st; c.track = st.getVideoTracks()[0];
+      var caps = {}; try { caps = c.track.getCapabilities ? c.track.getCapabilities() : {}; } catch (e) {}
+      c.hasTorch = c.facing !== 'user' && !!caps.torch; c.caps = caps;
+      try { if ((caps.focusMode || []).indexOf('continuous') >= 0) c.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      v.srcObject = st;
+      var go = function () { if (done) return; if (v.videoWidth > 0) { done = true; clearTimeout(timer); var w = c.el.querySelector('.wait'); if (w) w.remove(); forget(); liveBar(); } };
+      v.onloadedmetadata = function () { v.play().catch(function () {}); go(); };
+      v.onplaying = go;
+    }).catch(function (e) { clearTimeout(timer); fail((e && e.name) || 'ERROR'); });
+    // 点画面对焦（手机支持才有用；不支持也照样显示一个圈，告诉店员点到了）
+    c.el.querySelector('.view').onclick = function (ev) {
+      if (!c.track || c.el.querySelector('canvas.pv')) return;
+      var r = this.getBoundingClientRect(), ring = c.el.querySelector('.ring');
+      ring.style.left = (ev.clientX - r.left) + 'px'; ring.style.top = (ev.clientY - r.top) + 'px'; ring.style.opacity = 1; setTimeout(function () { ring.style.opacity = 0; }, 700);
+      var x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height, fm = (c.caps && c.caps.focusMode) || [];
+      if (fm.indexOf('single-shot') >= 0 || fm.indexOf('manual') >= 0) {
+        c.track.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: x, y: y }], focusMode: 'single-shot' }] })
+          .then(function () { setTimeout(function () { if (c.track && fm.indexOf('continuous') >= 0) c.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); }, 2500); })
+          .catch(function () {});
+      }
+    };
+  }
+  function darkness(cv) {
+    try { var s = document.createElement('canvas'); s.width = 48; s.height = 48; var x = s.getContext('2d'); x.drawImage(cv, 0, 0, 48, 48);
+      var d = x.getImageData(0, 0, 48, 48).data, sum = 0; for (var i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; return sum / (d.length / 4); } catch (e) { return 255; }
+  }
+  function shoot() {
+    var c = cur; if (!c || !c.stream) return;
+    var v = c.el.querySelector('video'), w = v.videoWidth, h = v.videoHeight; if (!w || !h) return;
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'pv';
+    cv.getContext('2d').drawImage(v, 0, 0, w, h);
+    var lum = darkness(cv);
+    if (c.torch) { try { c.track.applyConstraints({ advanced: [{ torch: false }] }).catch(function () {}); } catch (e) {} c.torch = false; }
+    stop(); v.srcObject = null; v.style.display = 'none';
+    c.el.querySelector('.view').appendChild(cv);
+    var dark = lum < 45, bar = c.el.querySelector('.bar');
+    if (dark) {
+      log('cam_dark', stepOf(c.inp), String(Math.round(lum)));
+      var dk = document.createElement('div'); dk.className = 'dark';
+      dk.textContent = T('照片太暗，可能看不清。可以重拍（打开闪光灯），或者用手机相机拍。', 'Foto terlalu gelap, mungkin tidak jelas. Ulangi (nyalakan lampu kilat) atau pakai kamera HP.');
+      c.el.querySelector('.view').appendChild(dk);
+    }
+    bar.innerHTML = '<button class="b2 g" data-r>' + T('重拍', 'Ulangi') + '</button>' +
+      (dark ? '<button class="b2 s" data-h>' + T('用手机相机', 'Kamera HP') + '</button>' : '') +
+      '<button class="b2 y" data-u>' + (dark ? T('照样用', 'Tetap pakai') : T('用这张', 'Pakai foto ini')) + '</button>';
+    bar.querySelector('[data-r]').onclick = function () { live(); };
+    var hb = bar.querySelector('[data-h]'); if (hb) hb.onclick = function () { var inp = c.inp; close(); goNative(inp, 'dark'); };
+    bar.querySelector('[data-u]').onclick = function () {
+      cv.toBlob(function (b) {
+        var inp = c.inp; close();
+        if (!b) return;
+        var f; try { f = new File([b], 'cam_' + Date.now() + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }); } catch (e) { f = b; f.name = 'cam.jpg'; f.lastModified = Date.now(); }
+        give(inp, f);
+      }, 'image/jpeg', 0.92);
+    };
+  }
+  // 把照片交给原来的处理（读 inp.files[0]）
+  function give(inp, f) {
+    var set = false;
+    try { var dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; set = !!(inp.files && inp.files.length === 1); } catch (e) {}
+    if (!set) { try { Object.defineProperty(inp, 'files', { value: [f], configurable: true }); set = true; } catch (e) {} }
+    try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { if (inp.onchange) inp.onchange({ target: inp }); }
+  }
 })();
 </script>
 </body></html>
