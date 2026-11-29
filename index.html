@@ -241,7 +241,7 @@ function murl(id){return S.v&&S.v.media[id]?S.v.media[id].url||'':'';}
 function needGeo(retry){if(S.lastGeo&&Date.now()-(S.lastGeoAt||0)<120000)return retry(S.lastGeo);busyOn(L==='zh'?'正在定位…':'Mencari lokasi…');getGeo(function(g){busyOff();if(!g)return geoFail(retry);S.lastGeo=g;S.lastGeoAt=Date.now();retry(g);});}
 var GEO_INTRO_ZH='开始检查和提交检查都要用定位。下面的设置只要做一次，以后就不用再管。',GEO_INTRO_ID='Mulai dan kirim inspeksi butuh lokasi. Pengaturan ini cukup sekali saja.',GEO_HELP_ZH='还是不行？请联系公司 IT。',GEO_HELP_ID='Masih tidak bisa? Hubungi IT kantor.';
 function geoFail(retry){geoHelp(retry,1);}
-function geoHelpRetry(){var d=document.getElementById('geoHelp');if(d)d.remove();S.lastGeo=null;var r=window._geoRetry;if(r)return needGeo(r);askGeo();}
+function geoHelpRetry(){var d=document.getElementById('geoHelp');if(d)d.remove();if(S.geoErr===1){location.reload();return;}S.lastGeo=null;var r=window._geoRetry;if(r)return needGeo(r);askGeo();}
 // ---- 怎么打开定位（2026-11-20）：打卡页状态行、拿不到定位的提示、「我的 / 账号菜单」里的帮助，都打开这一个说明 ----
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
 function geoHelp(retry,failed,os){var zh=L==='zh',old=document.getElementById('geoHelp');if(old)old.remove();os=os||(isIOS()?'ios':'and');
@@ -251,21 +251,23 @@ function geoHelp(retry,failed,os){var zh=L==='zh',old=document.getElementById('g
  var B=function(x){return '<b>'+x+'</b>';};
  var and=st(1,zh?'打开手机定位':'Nyalakan lokasi HP',zh?'从屏幕顶端往下滑，找到「定位」图标（印尼文是 '+B('Lokasi')+'），点一下让它变亮。':'Usap layar dari atas ke bawah, cari ikon '+B('Lokasi')+', ketuk sampai menyala.')
    +st(2,zh?'允许浏览器使用位置':'Izinkan browser memakai lokasi',zh?'在这个页面点地址栏左边的小图标 → '+B('Izin')+'（权限）→ '+B('Lokasi')+' → 选 '+B('Izinkan')+'（允许）。<br><span style="color:#777">找不到的话：Chrome 右上角 ⋮ → '+B('Setelan')+' → '+B('Setelan situs')+' → '+B('Lokasi')+' → 把 lk-retail.github.io 改成 '+B('Izinkan')+'。如果用的是桌面上的图标：长按图标 → '+B('Info aplikasi')+' → '+B('Izin')+' → '+B('Lokasi')+' → '+B('Izinkan')+'。</span>':'Di halaman ini, ketuk ikon kecil di kiri kolom alamat → '+B('Izin')+' → '+B('Lokasi')+' → pilih '+B('Izinkan')+'.<br><span style="color:#777">Kalau tidak ketemu: Chrome ⋮ (kanan atas) → '+B('Setelan')+' → '+B('Setelan situs')+' → '+B('Lokasi')+' → ubah lk-retail.github.io jadi '+B('Izinkan')+'. Kalau pakai ikon di layar utama: tekan lama ikon → '+B('Info aplikasi')+' → '+B('Izin')+' → '+B('Lokasi')+' → '+B('Izinkan')+'.</span>')
-   +st(3,zh?'回到这里，点「再试一次」':'Kembali ke sini, tekan "Coba lagi"','');
+   +st(3,(S.geoErr===1?(zh?'回到这里，点下面的按钮重新载入页面':'Kembali ke sini, tekan tombol di bawah untuk memuat ulang halaman'):(zh?'回到这里，点「再试一次」':'Kembali ke sini, tekan "Coba lagi"')),'');
  var ios=st(1,zh?'打开手机定位':'Nyalakan lokasi HP',zh?'打开 '+B('Pengaturan')+'（设置）→ '+B('Privasi & Keamanan')+'（隐私与安全性）→ '+B('Layanan Lokasi')+'（定位服务）→ 打开开关。':'Buka '+B('Pengaturan')+' → '+B('Privasi & Keamanan')+' → '+B('Layanan Lokasi')+' → nyalakan.')
    +st(2,zh?'允许 Safari 使用位置':'Izinkan Safari memakai lokasi',zh?'在同一页往下找 '+B('Situs Web Safari')+'（Safari 网站）→ 选 '+B('Saat Menggunakan App')+'（使用 App 期间）。<br>再回到 Safari，点地址栏的 '+B('aA')+' → '+B('Pengaturan Situs Web')+'（网站设置）→ '+B('Lokasi')+' → '+B('Izinkan')+'（允许）。':'Di halaman yang sama, cari '+B('Situs Web Safari')+' → pilih '+B('Saat Menggunakan App')+'.<br>Lalu di Safari, ketuk '+B('aA')+' di kolom alamat → '+B('Pengaturan Situs Web')+' → '+B('Lokasi')+' → '+B('Izinkan')+'.')
-   +st(3,zh?'回到这里，点「再试一次」':'Kembali ke sini, tekan "Coba lagi"','');
+   +st(3,(S.geoErr===1?(zh?'回到这里，点下面的按钮重新载入页面':'Kembali ke sini, tekan tombol di bawah untuk memuat ulang halaman'):(zh?'回到这里，点「再试一次」':'Kembali ke sini, tekan "Coba lagi"')),'');
  var tab=function(k,l){var on=os===k;return '<span onclick="geoHelp(window._geoRetry,'+(failed?1:0)+',\''+k+'\')" style="flex:1;text-align:center;padding:7px 0;border-radius:8px;cursor:pointer;font-size:14px;'+(on?'background:#111;color:#FDCD17;font-weight:700':'color:#555')+'">'+l+'</span>';};
  window._geoRetry=retry||null;
  d.innerHTML='<div style="background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));color:#111;text-align:left">'
   +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:18px;font-weight:800">'+(failed?(zh?'没拿到定位，不能继续':'Lokasi belum terbaca'):(zh?'怎么打开定位':'Cara menyalakan lokasi'))+'</div><div style="font-size:13px;color:#666;margin-top:4px;line-height:1.5">'+(zh?GEO_INTRO_ZH:GEO_INTRO_ID)+'</div></div><span onclick="document.getElementById(\'geoHelp\').remove()" style="font-size:22px;color:#999;cursor:pointer;line-height:1">✕</span></div>'
   +'<div style="display:flex;gap:4px;background:#f1f1ef;border-radius:10px;padding:3px;margin:12px 0 4px">'+tab('and','Android')+tab('ios','iPhone')+'</div>'
   +(os==='ios'?ios:and)
-  +'<button onclick="geoHelpRetry()" style="display:block;width:100%;margin-top:6px;padding:14px;border:0;border-radius:12px;background:#FDCD17;color:#111;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer">'+(zh?'已经打开了，再试一次':'Sudah, coba lagi')+'</button>'
+  +'<button onclick="geoHelpRetry()" style="display:block;width:100%;margin-top:6px;padding:14px;border:0;border-radius:12px;background:#FDCD17;color:#111;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer">'+(S.geoErr===1?(zh?'已经打开了，重新载入页面':'Sudah, muat ulang halaman'):(zh?'已经打开了，再试一次':'Sudah, coba lagi'))+'</button>'+(S.geoErr===1?'<div style="font-size:12px;color:#777;margin-top:6px;line-height:1.5;text-align:center">'+(zh?'iPhone 上拒绝过一次定位后，改了设置这个页面也认不到，必须重新载入页面。还没提交的照片可能要重拍。':'Di iPhone, setelah lokasi pernah ditolak, halaman ini tidak membaca pengaturan baru sampai dimuat ulang. Foto yang belum dikirim mungkin perlu difoto ulang.')+'</div>':'')
   +'<div style="font-size:13px;color:#777;text-align:center;margin-top:10px">'+(zh?GEO_HELP_ZH:GEO_HELP_ID)+'</div></div>';
  document.body.appendChild(d);}
 
-function getGeo(cb){if(!navigator.geolocation)return cb(null);var done=false;navigator.geolocation.getCurrentPosition(function(p){if(done)return;done=true;cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)})},function(){if(done)return;done=true;cb(null)},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});setTimeout(function(){if(!done){done=true;cb(null)}},14000);}
+function getGeo(cb){if(!navigator.geolocation)return cb(null);var done=false,ok=function(p){if(done)return;done=true;S.geoErr=0;cb({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)})},no=function(c){if(done)return;done=true;S.geoErr=c||3;try{window.LKCAM&&LKCAM.log('geo_fail',S.view||'',String(c||3));}catch(e){}cb(null)},low=function(){navigator.geolocation.getCurrentPosition(ok,function(e){no(e&&e.code||2)},{enableHighAccuracy:false,timeout:10000,maximumAge:600000})};
+ // 2026-11-29：精确定位拿不到（超时 / 信号弱）就自动再用 Wi-Fi / 基站定位试一次；没权限才算失败
+ navigator.geolocation.getCurrentPosition(ok,function(e){if(e&&e.code===1)return no(1);low();},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});setTimeout(function(){no(3)},26000);}
 
 // ================= camera + watermark =================
 function zoom(id){if(window.pzOpen){var ids=Object.keys(S.thumbs||{}),i=ids.indexOf(id);return pzOpen(ids.map(function(k){return S.thumbs[k];}),i<0?0:i);}var z=document.getElementById('zoom');z.innerHTML='<img src="'+S.thumbs[id]+'" style="max-width:100%;max-height:100%">';z.style.display='flex';}
@@ -326,7 +328,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER = '20261129180000';
+var APP_VER = '20261129190000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 function render(){var lb=document.getElementById('langBtn');if(lb)lb.innerHTML=langLbl();var dk=S._desk=!!(S.token&&!S.mustChange&&deskOn()),dv=document.getElementById('dnav');document.body.classList.toggle('desk',dk);document.body.classList.toggle('dv',dk&&!!S.v);render0();if(dk&&dv){dv.innerHTML=S.boot?deskNav():'';if(!S.v&&S.boot){var tb=deskTabs();if(tb)document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="dhead">'+tb+'</div>');}}else if(dv)dv.innerHTML='';var dh=dk&&document.querySelector('#app .dhead');document.body.style.setProperty('--dh',(dh?dh.offsetHeight:0)+'px');var th=document.querySelector('#app .gdtw thead');if(th)document.body.style.setProperty('--gdth',th.offsetHeight+'px');if(!dk&&window.gdCardify)gdCardify();}
@@ -792,7 +794,12 @@ function sdPerson(){var zh=L==='zh',P=S.sdP,op=P.op||'month',k='m_'+op+'_'+P.nic
 // 谁能看：人事名单里的人按区域；区域主管、运营经理、稽查按 Core Team「Stores Covered」看自己负责的店（后台判断）
 function opsOk(){var A=S.boot&&S.boot.acc;if(A)return !!A.ops;return sdmOk()||/area|operations manager|audit/i.test(String((S.user&&S.user.role)||''));}
 function opsPre(){if(!sdmTk())return;sdmLoad('opsT_','opsToday',{date:''});sdmLoad('opsP_','opsPoints',{ym:''});}
+function taskRsnZh(r) { // 任务项积分（11/29 #63）的原因在后台是印尼文，中文界面换成中文
+  var m = /^Cek Awal Shift selesai (\d+) mnt setelah absen masuk$/.exec(r || ''); if (m) return '上班检查（打卡后 ' + m[1] + ' 分钟交完）';
+  if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）'; return '';
+}
 function rsnH(r){var zh=L==='zh';
+ if(zh&&taskRsnZh(r))return taskRsnZh(r);
  if(r==='PENDING_IN')return zh?'上班打卡（班次待定，补上后自动算分）':'Absen masuk (shift belum ada, poin dihitung nanti)';
  if(r==='PENDING_OUT')return zh?'下班打卡（班次待定，补上后自动算分）':'Absen pulang (shift belum ada, poin dihitung nanti)';
  r=String(r||'');if(!zh)return r;
@@ -2392,7 +2399,8 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
     '#lkcam .hint{flex:1;font-size:15px;font-weight:700;line-height:1.35;padding-top:4px;text-shadow:0 1px 3px #000}' +
     '#lkcam .sp{width:44px;flex:none}' +
     '#lkcam .view{flex:1;position:relative;overflow:hidden}' +
-    '#lkcam video,#lkcam canvas.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}' +
+    '#lkcam video,#lkcam canvas.pv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;max-height:100%;aspect-ratio:3/4;object-fit:cover;background:#000}' +
+    '#lkcam video.sf{transform:translate(-50%,-50%) scaleX(-1)}' +
     '#lkcam .ring{position:absolute;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid #FDCD17;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}' +
     '#lkcam .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px calc(18px + env(safe-area-inset-bottom));background:#000}' +
     '#lkcam .side{width:96px;flex:none;display:flex}' +
@@ -2418,7 +2426,7 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
     var facing = inp.getAttribute('capture') === 'user' ? 'user' : 'environment';
     var el = document.createElement('div'); el.id = 'lkcam';
     el.innerHTML = '<div class="top"><button class="x" aria-label="close">×</button><div class="hint">' + esc(hintOf(inp) || T('拍照', 'Ambil foto')) + '</div><div class="sp"></div></div>' +
-      '<div class="view"><video playsinline muted autoplay' + (facing === 'user' ? ' style="transform:scaleX(-1)"' : '') + '></video><div class="ring"></div><div class="wait">' + T('正在打开相机…', 'Membuka kamera…') + '</div></div>' +
+      '<div class="view"><video playsinline muted autoplay' + (facing === 'user' ? ' class="sf"' : '') + '></video><div class="ring"></div><div class="wait">' + T('正在打开相机…', 'Membuka kamera…') + '</div></div>' +
       '<div class="bar"></div>';
     document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
     cur = { inp: inp, el: el, facing: facing, torch: false };
@@ -2444,14 +2452,14 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
       var inp = c.inp; close(); remember(); log('cam_fail', stepOf(inp), why); explain(inp, why);
     };
     var timer = setTimeout(function () { fail('TIMEOUT'); }, 9000);
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: c.facing }, width: { ideal: 3840 }, height: { ideal: 2160 } } }).then(function (st) {
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: c.facing }, aspectRatio: { ideal: 4 / 3 }, width: { ideal: 1920 }, height: { ideal: 1440 } } }).then(function (st) {
       if (cur !== c) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
       c.stream = st; c.track = st.getVideoTracks()[0];
       var caps = {}; try { caps = c.track.getCapabilities ? c.track.getCapabilities() : {}; } catch (e) {}
       c.hasTorch = c.facing !== 'user' && !!caps.torch; c.caps = caps;
       try { if ((caps.focusMode || []).indexOf('continuous') >= 0) c.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
       v.srcObject = st;
-      var go = function () { if (done) return; if (v.videoWidth > 0) { done = true; clearTimeout(timer); var w = c.el.querySelector('.wait'); if (w) w.remove(); forget(); liveBar(); } };
+      var go = function () { if (done) return; if (v.videoWidth > 0) { done = true; clearTimeout(timer); c.readyAt = Date.now(); v.style.aspectRatio = v.videoWidth < v.videoHeight ? '3/4' : '4/3'; var w = c.el.querySelector('.wait'); if (w) w.remove(); forget(); liveBar(); } };
       v.onloadedmetadata = function () { v.play().catch(function () {}); go(); };
       v.onplaying = go;
     }).catch(function (e) { clearTimeout(timer); fail((e && e.name) || 'ERROR'); });
@@ -2474,18 +2482,23 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
   }
   function shoot() {
     var c = cur; if (!c || !c.stream) return;
+    // 刚打开相机的头 1 秒手机还在自动调亮度，太快按会拍暗：等够 1 秒再拍
+    var wait = 1000 - (Date.now() - (c.readyAt || 0)); if (wait > 0) { if (!c.shootT) c.shootT = setTimeout(function () { c.shootT = 0; if (cur === c) shoot(); }, wait); return; }
     var v = c.el.querySelector('video'), w = v.videoWidth, h = v.videoHeight; if (!w || !h) return;
-    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'pv';
-    cv.getContext('2d').drawImage(v, 0, 0, w, h);
+    // 和手机相机一样输出 3:4（竖拍）/ 4:3（横拍）：摄像头给的是 16:9 时从中间裁，不留黑边；取景框看到的就是拍下来的
+    var R = w < h ? 3 / 4 : 4 / 3, sx = 0, sy = 0, sw = w, sh = h;
+    if (w / h > R) { sw = Math.round(h * R); sx = Math.round((w - sw) / 2); } else if (w / h < R) { sh = Math.round(w / R); sy = Math.round((h - sh) / 2); }
+    var cv = document.createElement('canvas'); cv.width = sw; cv.height = sh; cv.className = 'pv'; cv.style.aspectRatio = sw < sh ? '3/4' : '4/3';
+    cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, sw, sh);
     var lum = darkness(cv);
     if (c.torch) { try { c.track.applyConstraints({ advanced: [{ torch: false }] }).catch(function () {}); } catch (e) {} c.torch = false; }
     stop(); v.srcObject = null; v.style.display = 'none';
     c.el.querySelector('.view').appendChild(cv);
-    var dark = lum < 45, bar = c.el.querySelector('.bar');
+    var dark = lum < 35, bar = c.el.querySelector('.bar');
     if (dark) {
       log('cam_dark', stepOf(c.inp), String(Math.round(lum)));
       var dk = document.createElement('div'); dk.className = 'dark';
-      dk.textContent = T('照片太暗，可能看不清。可以重拍（打开闪光灯），或者用手机相机拍。', 'Foto terlalu gelap, mungkin tidak jelas. Ulangi (nyalakan lampu kilat) atau pakai kamera HP.');
+      dk.textContent = (c.hasTorch ? T('照片太暗，可能看不清。可以打开闪光灯重拍，或者用手机相机拍。', 'Foto terlalu gelap, mungkin tidak jelas. Nyalakan lampu kilat lalu ulangi, atau pakai kamera HP.') : T('照片太暗，可能看不清。可以到亮一点的地方重拍，或者用手机相机拍（手机相机有闪光灯和夜间模式）。', 'Foto terlalu gelap, mungkin tidak jelas. Ulangi di tempat lebih terang, atau pakai kamera HP (ada lampu kilat dan mode malam).'));
       c.el.querySelector('.view').appendChild(dk);
     }
     bar.innerHTML = '<button class="b2 g" data-r>' + T('重拍', 'Ulangi') + '</button>' +
