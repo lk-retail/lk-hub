@@ -284,7 +284,9 @@ function geoLine(){var g=S.lastGeo;if(S.geoBusy)return '📍 '+(L==='zh'?'正在
  return '<span style="color:#b3261e">📍 '+(L==='zh'?'还没打开定位，不然没法开始和提交检查 · ':'Lokasi belum aktif, inspeksi tidak bisa dimulai/dikirim · ')+'</span><a href="#" onclick="geoHelp();return false" style="color:#b3261e;font-weight:700">'+(L==='zh'?'怎么打开 ›':'Caranya ›')+'</a> · <a href="#" onclick="askGeo();return false">'+(L==='zh'?'重试':'coba lagi')+'</a>';}
 function askGeo(){S.geoBusy=1;render();getGeo(function(g){S.geoBusy=0;if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}render();});}
 function takePhoto(tag,front,cb,album){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!album){inp.setAttribute('capture',front?'user':'environment');inp.setAttribute('data-step','visit.'+String(tag||''));inp.setAttribute('data-hint',String((window.PH_LBL||{})[tag]||tag||''));}
- inp.onchange=function(){var file=inp.files[0];if(!file)return;var lim=album?30:5;if(file.lastModified&&Date.now()-file.lastModified>lim*60000){toast(album?(L==='zh'?'这张照片超过 30 分钟了，请用 30 分钟内收到或截的图':'Foto ini lebih dari 30 menit. Pakai foto/screenshot dalam 30 menit terakhir'):t('photoOld'));return;}
+ // 2026-11-29：不在打开相机的同时要定位（iPhone 同时弹两个权限会让相机直接失败 NotAllowedError，Victory 实测），拍完再拿定位、再加水印
+ inp.onchange=function(){var file=inp.files[0];if(!file)return;var fresh=S.lastGeo&&Date.now()-(S.lastGeoAt||0)<120000;if(!fresh)return getGeo(function(g){if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}work(file);});work(file);};
+ var work=function(file){var lim=album?30:5;if(file.lastModified&&Date.now()-file.lastModified>lim*60000){toast(album?(L==='zh'?'这张照片超过 30 分钟了，请用 30 分钟内收到或截的图':'Foto ini lebih dari 30 menit. Pakai foto/screenshot dalam 30 menit terakhir'):t('photoOld'));return;}
   var img=new Image();img.onload=function(){var max=1600,w=img.width,h=img.height,r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
    var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
    var g=S.lastGeo,lines=[nowStr(),(S.v?S.v.storeId+' '+(S.v.storeName||''):''),(S.user?S.user.nick:'')+' · '+tagLabel(tag)+(album?(L==='zh'?' · 相册上传':' · dari galeri'):''),g?('GPS '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)):'GPS -'];
@@ -293,7 +295,7 @@ function takePhoto(tag,front,cb,album){var inp=document.createElement('input');i
    var data=c.toDataURL('image/jpeg',0.8);var id='p'+Date.now()+Math.floor(Math.random()*1000);
    mput(id,data);S.v.media[id]={name:tag.replace(/[^\w.-]+/g,'_')+'_'+id+'.jpg',mime:'image/jpeg'};S.thumbs[id]=data;saveDraft();pump();cb(id);};
   img.src=URL.createObjectURL(file);};
- getGeo(function(g){if(g)S.lastGeo=g;});inp.click();}
+ inp.click();}
 S.thumbs={};
 function thumbHtml(ids,key){return '<div class="thumbs">'+(ids||[]).map(function(id){var img=S.thumbs[id]?'<img src="'+S.thumbs[id]+'" onclick="zoom(\''+id+'\')">':'',ch=murl(id)?'':'<span style="position:absolute;left:4px;bottom:6px;line-height:normal">'+chip(id)+'</span>',x=key?'<span onclick="delPh(\''+key+'\',\''+id+'\')" style="position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:26px;text-align:center;cursor:pointer">✕</span>':'';return img?'<span style="position:relative;display:inline-block;line-height:0">'+img+ch+x+'</span>':chip(id);}).join('')+'</div>';}
 // 删掉一张照片（只删这一张，其他照片不动）
@@ -328,7 +330,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER = '20261129190000';
+var APP_VER = '20261129200000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 function render(){var lb=document.getElementById('langBtn');if(lb)lb.innerHTML=langLbl();var dk=S._desk=!!(S.token&&!S.mustChange&&deskOn()),dv=document.getElementById('dnav');document.body.classList.toggle('desk',dk);document.body.classList.toggle('dv',dk&&!!S.v);render0();if(dk&&dv){dv.innerHTML=S.boot?deskNav():'';if(!S.v&&S.boot){var tb=deskTabs();if(tb)document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="dhead">'+tb+'</div>');}}else if(dv)dv.innerHTML='';var dh=dk&&document.querySelector('#app .dhead');document.body.style.setProperty('--dh',(dh?dh.offsetHeight:0)+'px');var th=document.querySelector('#app .gdtw thead');if(th)document.body.style.setProperty('--gdth',th.offsetHeight+'px');if(!dk&&window.gdCardify)gdCardify();}
@@ -1490,8 +1492,8 @@ function scCheckin(){if(!S.geoAsked){S.geoAsked=1;setTimeout(askGeo,50);}var v=S
 function pickStore(id){var s=S.boot.stores.find(function(x){return x.id===id});S.v.storeId=id;S.v.storeName=s?s.name:'';S.v.storeType=s?s.type:'';saveDraft();render();}
 function photoBlock(key,label,n,front,ids,album){ids=ids||[];(window.PH_LBL=window.PH_LBL||{})[key]=label;return '<div class="slot"><div>📷 '+esc(label)+' ('+ids.length+'/'+n+')</div>'+thumbHtml(ids,n>1?key:'')+(n>1&&ids.length?'<div class="small muted" style="margin-top:4px">'+(L==='zh'?'哪张拍得不好，点那张右上角的 ✕ 删掉再重拍，其他照片不受影响':'Foto yang kurang bagus: ketuk ✕ di pojok foto itu lalu foto ulang; foto lain tetap aman')+'</div>':'')+(ids.length<n?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+')">'+t('takephoto')+'</button>'+(album?'<button class="btn btn2" onclick="snap(\''+key+'\',0,1)">'+(L==='zh'?'从相册上传照片':'Upload foto dari galeri')+'</button>':''):(n===1?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+',0,1)">'+t('retake')+'</button>':''))+'</div>';}
 var PH={selfie:'startSelfieIds',front:'frontIds',outselfie:'endSelfieIds',group:'groupIds'};
-function snap(key,front,album,rep){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;getGeo(function(g){if(g){S.lastGeo=g;S.lastGeoAt=Date.now();if(key==='selfie')S.v.startGeo=g;if(key==='outselfie')S.v.endGeo=g;saveDraft();}});
- takePhoto(key,!!front,function(id){var p=PH[key];if(rep){var olds=key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds||[]):p?(S.v[p]||[]):((S.v.answers[key]||{}).photoIds||[]);olds.forEach(function(o){var mm=S.v.media[o];if(mm&&!mm.url&&!inflight[o]){delete S.v.media[o];mdel(o);}});}if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];b.badIds=(rep?[]:(b.badIds||[])).concat(id);}else if(p){S.v[p]=(rep?[]:(S.v[p]||[])).concat(id);}else{var a=S.v.answers[key]=S.v.answers[key]||{};a.photoIds=(rep?[]:(a.photoIds||[])).concat(id);}saveDraft();render();if(!S.lastGeo)geoNag();},!!album);}
+function snap(key,front,album,rep){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;
+ takePhoto(key,!!front,function(id){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;var p=PH[key];if(rep){var olds=key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds||[]):p?(S.v[p]||[]):((S.v.answers[key]||{}).photoIds||[]);olds.forEach(function(o){var mm=S.v.media[o];if(mm&&!mm.url&&!inflight[o]){delete S.v.media[o];mdel(o);}});}if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];b.badIds=(rep?[]:(b.badIds||[])).concat(id);}else if(p){S.v[p]=(rep?[]:(S.v[p]||[])).concat(id);}else{var a=S.v.answers[key]=S.v.answers[key]||{};a.photoIds=(rep?[]:(a.photoIds||[])).concat(id);}saveDraft();render();if(!S.lastGeo)geoNag();},!!album);}
 function geoNag(){var now=Date.now();if(S.geoNagAt&&now-S.geoNagAt<120000)return;S.geoNagAt=now;var e=document.getElementById('toast');e.style.whiteSpace='pre-line';e.style.borderRadius='12px';e.style.width='88%';e.style.bottom='90px';var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua);
  var br=/SamsungBrowser/i.test(ua)?'Samsung Internet':/EdgiOS|EdgA|Edg\//i.test(ua)?'Edge':/FxiOS|Firefox/i.test(ua)?'Firefox':/OPiOS|OPR|Opera/i.test(ua)?'Opera':/CriOS|Chrome/i.test(ua)?'Chrome':ios?'Safari':(L==='zh'?'浏览器':'browser');
  var app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -2306,7 +2308,7 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
 (function () {
   if (window.LKCAM) return;
   var CAM = window.LKCAM = {};
-  var FAIL_KEY = 'lk_cam_fail', LOST_KEY = 'lk_cam_native', DAY = 864e5;
+  var FAIL_KEY = 'lk_cam_fail2', LOST_KEY = 'lk_cam_native', DAY = 864e5;
   var zh = function () { try { return L === 'zh'; } catch (e) { return false; } };
   var T = function (a, b) { return zh() ? a : b; };
   var api = function () { try { return API; } catch (e) { return ''; } };
@@ -2322,9 +2324,10 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
   }
   CAM.log = log;
   function failAt() { try { return Number(localStorage.getItem(FAIL_KEY)) || 0; } catch (e) { return 0; } }
-  function remembered() { var t = failAt(); return t && Date.now() - t < 7 * DAY; }
-  function remember() { try { localStorage.setItem(FAIL_KEY, String(Date.now())); } catch (e) {} }
-  function forget() { try { localStorage.removeItem(FAIL_KEY); } catch (e) {} }
+  // 2026-11-29：相机打不开时记住这台手机：手机本身不支持 / 被占用 / 超时记 7 天；「没给权限」（NotAllowedError，常常只是那一下点错或同时弹了别的权限）只记到这次打开页面为止，下次打开再试
+  function remembered() { var t = failAt(); if (t && Date.now() - t < 7 * DAY) return true; try { return sessionStorage.getItem(FAIL_KEY) === '1'; } catch (e) { return false; } }
+  function remember(why) { try { if (why === 'NotAllowedError' || why === 'SecurityError') sessionStorage.setItem(FAIL_KEY, '1'); else localStorage.setItem(FAIL_KEY, String(Date.now())); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(FAIL_KEY); sessionStorage.removeItem(FAIL_KEY); } catch (e) {} }
   function stepOf(inp) { return inp.getAttribute('data-step') || inp.id || ''; }
   function hintOf(inp) { return inp.getAttribute('data-hint') || ''; }
 
@@ -2449,7 +2452,7 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
     v.style.display = ''; liveBar();
     var fail = function (why) {
       if (done || cur !== c) return; done = true;
-      var inp = c.inp; close(); remember(); log('cam_fail', stepOf(inp), why); explain(inp, why);
+      var inp = c.inp; close(); remember(why); log('cam_fail', stepOf(inp), why); explain(inp, why);
     };
     var timer = setTimeout(function () { fail('TIMEOUT'); }, 9000);
     navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: c.facing }, aspectRatio: { ideal: 4 / 3 }, width: { ideal: 1920 }, height: { ideal: 1440 } } }).then(function (st) {
