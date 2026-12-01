@@ -292,7 +292,10 @@ function geoAsk(cb){var ok=false;try{ok=localStorage.getItem('lk_geo_ok')==='1';
 function askGeo(){S.geoBusy=1;render();geoAsk(function(g){S.geoBusy=0;if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}render();});}
 function takePhoto(tag,front,cb,album){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!album){inp.setAttribute('capture',front?'user':'environment');inp.setAttribute('data-step','visit.'+String(tag||''));inp.setAttribute('data-hint',String((window.PH_LBL||{})[tag]||tag||''));}
  // 2026-11-29：不在打开相机的同时要定位（iPhone 同时弹两个权限会让相机直接失败 NotAllowedError，Victory 实测），拍完再拿定位、再加水印
- inp.onchange=function(){var file=inp.files[0];if(!file)return;var fresh=S.lastGeo&&Date.now()-(S.lastGeoAt||0)<120000;if(!fresh)return getGeo(function(g){if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}work(file);});work(file);};
+ inp.onchange=function(){var file=inp.files&&inp.files[0];
+  // 2026-12-01（#77）：每次选完照片记一条 cam_pick（回来了没有、文件类型、大小、前置还是后置），拍完马上提示「处理中」
+  try{LKCAM.log('cam_pick','visit.'+String(tag||''),file?'ok':'empty',{type:file?String(file.type||''):'',kb:file?Math.round((file.size||0)/1024):0,cam:album?'album':(front?'front':'back'),via:inp._lkVia||'page'});}catch(e){}
+  if(!file)return;toast(L==='zh'?'照片处理中…':'Memproses foto…');var fresh=S.lastGeo&&Date.now()-(S.lastGeoAt||0)<120000;if(!fresh)return getGeo(function(g){if(g){S.lastGeo=g;S.lastGeoAt=Date.now();}work(file);});work(file);};
  var work=function(file){var lim=album?30:5;if(file.lastModified&&Date.now()-file.lastModified>lim*60000){toast(album?(L==='zh'?'这张照片超过 30 分钟了，请用 30 分钟内收到或截的图':'Foto ini lebih dari 30 menit. Pakai foto/screenshot dalam 30 menit terakhir'):t('photoOld'));return;}
   var img=new Image();img.onload=function(){var max=1600,w=img.width,h=img.height,r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
    var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
@@ -301,6 +304,7 @@ function takePhoto(tag,front,cb,album){var inp=document.createElement('input');i
    lines.forEach(function(l,i){x.fillText(l,10,h-bh+fs+6+i*(fs+6))});
    var data=c.toDataURL('image/jpeg',0.8);var id='p'+Date.now()+Math.floor(Math.random()*1000);
    mput(id,data);S.v.media[id]={name:tag.replace(/[^\w.-]+/g,'_')+'_'+id+'.jpg',mime:'image/jpeg'};S.thumbs[id]=data;saveDraft();pump();cb(id);};
+  img.onerror=function(){toast(L==='zh'?'这张照片读不出来，请重拍一次':'Foto tidak terbaca, silakan foto ulang');try{LKCAM.log('cam_decode_fail','visit.'+String(tag||''),String(file.type||''),{type:String(file.type||''),kb:Math.round((file.size||0)/1024),cam:album?'album':(front?'front':'back'),via:inp._lkVia||'page'});}catch(e){}};
   img.src=URL.createObjectURL(file);};
  inp.click();}
 S.thumbs={};
@@ -337,7 +341,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER='20261201180000';
+var APP_VER='20261201190000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 function render(){var lb=document.getElementById('langBtn');if(lb)lb.innerHTML=langLbl();var dk=S._desk=!!(S.token&&!S.mustChange&&deskOn()),dv=document.getElementById('dnav');document.body.classList.toggle('desk',dk);document.body.classList.toggle('dv',dk&&!!S.v);render0();if(dk&&dv){dv.innerHTML=S.boot?deskNav():'';if(!S.v&&S.boot){var tb=deskTabs();if(tb)document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="dhead">'+tb+'</div>');}}else if(dv)dv.innerHTML='';var dh=dk&&document.querySelector('#app .dhead');document.body.style.setProperty('--dh',(dh?dh.offsetHeight:0)+'px');var th=document.querySelector('#app .gdtw thead');if(th)document.body.style.setProperty('--gdth',th.offsetHeight+'px');if(!dk&&window.gdCardify)gdCardify();}
@@ -1539,7 +1543,7 @@ function scStd(){var v=S.v;if(!v.visitId)return scCheckin();
  h+=window['std_'+STEPS[n]]();
  return h;}
 function nav(ok){return '<div class="row"><button class="btn btn2" onclick="go(-1)">'+t('back')+'</button><button class="btn" onclick="go(1,'+(ok?1:0)+')">'+t('next')+'</button></div>';}
-function go(d,ok){if(d>0&&!ok)return showMiss(stepMiss(S.v.step));S.v.step=Math.max(1,Math.min(10,S.v.step+d));saveDraft();render();}
+function go(d,ok){if(d>0&&!ok)return showMiss(stepMiss(S.v.step));missClose();S.v.step=Math.max(1,Math.min(10,S.v.step+d));saveDraft();render();}
 function codesDone(cs){return cs.every(itemDone);}
 function M(zh,id){return L==='zh'?zh:id;}
 function itemMiss(code){var it=item(code),a=S.v.answers[code]||{},r=[];if(!a.level)return [M('没选档位','belum pilih nilai')];if(a.level==='NA')return r;
@@ -1575,9 +1579,22 @@ function stepMiss(n){var v=S.v,c=v.ctx,out=[];
   var dl=dutyList();if(!dl.length)out.push({id:'rq_duty',msg:M('没选现在在岗几人','belum pilih jumlah staf bertugas')});else if(dl.some(function(x){return !x.trim()}))out.push({id:'rq_duty',msg:M('在岗店员名字没填完','nama staf bertugas belum lengkap')});
   return out;}
  return out;}
+// 2026-12-01（#77 ⑥⑦）：缺项提示一直显示在屏幕最底下、点一下关；页面底部留出同样高度，不挡住要填的内容。
+// 卡片补齐后（选档位、拍照、写说明，包括只在输入框里打字）红框自动去掉，不用等下次点「下一步」
+function missClose(){var b=document.getElementById('missbar');if(b)b.remove();var a=document.getElementById('app');if(a)a.style.paddingBottom='';S.missIds=null;}
+function missRefresh(){if(!S.missIds)return;if(!S.v){missClose();return;}var now;try{now=stepMiss(S.v.step).map(function(x){return x.id});}catch(e){return;}
+ S.missIds=S.missIds.filter(function(id){return now.indexOf(id)>=0});
+ document.querySelectorAll('.missHL').forEach(function(x){if(S.missIds.indexOf(x.id)<0)x.classList.remove('missHL')});
+ S.missIds.forEach(function(id){var el=document.getElementById(id);if(el&&!el.classList.contains('missHL'))el.classList.add('missHL');});
+ if(!now.length)missClose();}
+var _lkRender=render;render=function(){var r=_lkRender.apply(this,arguments);try{missRefresh();}catch(e){}return r;};
+document.addEventListener('input',function(){setTimeout(missRefresh,0)});document.addEventListener('change',function(){setTimeout(missRefresh,0)});document.addEventListener('click',function(){setTimeout(missRefresh,0)});
 function showMiss(list){if(!list.length)return toast(t('needAll'));
  var msg=M('还没填完（共 '+list.length+' 处）：\n','Belum lengkap ('+list.length+'):\n')+list.slice(0,3).map(function(x){return '• '+x.msg}).join('\n')+(list.length>3?M('\n…还有 '+(list.length-3)+' 处','\n…dan '+(list.length-3)+' lagi'):'');
- var e=document.getElementById('toast');e.style.whiteSpace='pre-line';e.style.borderRadius='12px';e.style.width='88%';e.style.bottom='90px';e.textContent=msg;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none'},5000);
+ missClose();var b=document.createElement('div');b.id='missbar';b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9;background:#111;color:#fff;padding:12px 44px 12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));font-size:14px;line-height:1.5;white-space:pre-line;cursor:pointer;box-shadow:0 -2px 10px rgba(0,0,0,.25)';
+ b.textContent=msg;var x=document.createElement('span');x.textContent='×';x.style.cssText='position:absolute;right:14px;top:6px;font-size:24px;line-height:1';b.appendChild(x);b.onclick=missClose;document.body.appendChild(b);
+ var a=document.getElementById('app');if(a)a.style.paddingBottom=(b.offsetHeight+12)+'px';
+ S.missIds=list.map(function(x){return x.id});
  document.querySelectorAll('.missHL').forEach(function(x){x.classList.remove('missHL')});
  list.forEach(function(x){var el=document.getElementById(x.id);if(el)el.classList.add('missHL');});
  var f0=document.getElementById(list[0].id);if(f0)f0.scrollIntoView({behavior:'smooth',block:'center'});}
@@ -2384,9 +2401,23 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
     var clear = function () { try { sessionStorage.removeItem(LOST_KEY); } catch (e) {} inp.removeEventListener('change', clear); };
     inp.addEventListener('change', clear);
   }
+  // 2026-12-01（待开发 #77）：iPhone 用手机相机时，脚本临时生成、没放进页面的上传框，拍完回来照片有时回不到页面（巡店自拍 0/1）。
+  // 调相机前先把上传框放进页面（藏在屏幕外），拍完或取消 1 秒后再拿掉。巡店 / 报修处理 / 拓展现场照 / 头像四处一起修好。
+  function attach(inp) {
+    if (inp.isConnected) return;
+    inp.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(inp);
+    var done = function () {
+      inp.removeEventListener('change', done); inp.removeEventListener('cancel', done);
+      setTimeout(function () { try { if (inp.parentNode) inp.parentNode.removeChild(inp); } catch (e) {} }, 1000);
+    };
+    inp.addEventListener('change', done); inp.addEventListener('cancel', done);
+  }
   function goNative(inp, why) {
     markNative(inp);
     if (why) log('cam_native', stepOf(inp), why);
+    attach(inp);
+    inp._lkVia = 'native';
     inp._lkNative = true; NATIVE_CLICK.call(inp);
   }
   // 2026-11-29（Victory 定）：iPhone 默认用手机自带相机——不会关掉页面、有防抖更清楚、也不会每次问相机权限；页面内相机只给安卓用
