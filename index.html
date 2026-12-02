@@ -841,7 +841,7 @@ var OPS_F={NO_IN:['还没人打卡','Belum ada yang absen'],LATE:['人迟到','o
 function opsFlag(f,past){var zh=L==='zh',x=OPS_F[f.k]||[f.k,f.k],t=zh?x[0]:x[1];if(f.k==='CASH')t=(zh?'现金 ':'Tunai ')+rp(f.amount)+(zh?' 已 '+f.days+' 天没转':' belum disetor '+f.days+' hari');if(f.k==='NO_IN'&&past)t=zh?'这天没人打卡':'Tidak ada yang absen';if(f.n)t=f.n+(zh?' ':' ')+t;var c=f.lvl==='red'?'#d93025;background:#fdecea':f.lvl==='yellow'?'#b06000;background:#fff4d6':'#5f6368;background:#f1f1ef';return '<span style="display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;margin:4px 4px 0 0;color:'+c+'">'+esc(t)+'</span>';}
 // 区域按钮在左、月份下拉在右（2026-11-19）
 function regMon(regs,months,cur,fn,dl){var r=sdRegBar(regs).replace('margin:0 0 10px','margin:0'),zh=L==='zh';
- var sel='<select onchange="'+fn+'(this.value)" style="width:auto;margin:0;padding:7px 10px;border-radius:999px;font-size:13px;background:#fff">'+months.slice().reverse().map(function(m){return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+(zh?m.slice(0,4)+' 年 '+Number(m.slice(5))+' 月':['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m.slice(5))-1]+' '+m.slice(0,4))+'</option>';}).join('')+'</select>';
+ var sel='<select onchange="'+fn+'(this.value)" style="width:auto;margin:0;padding:7px 10px;border-radius:999px;font-size:13px;background:#fff">'+months.slice().reverse().map(function(m){return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+ymLbl(m)+'</option>';}).join('')+'</select>';
  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px">'+(r||'<span></span>')+'<span style="display:flex;gap:8px;align-items:center">'+sel+(dl?xlBtn(dl,cur):'')+'</span></div>';}
 // 下载 Excel（待开发第 26 行）：只在电脑横屏工作台显示，放在筛选行最右边；点了先弹框写清「将下载：…共 X 行」，再生成下载
 function xlBtn(kind,ym){if(!S._desk)return '';var zh=L==='zh',busy=S.xlBusy===kind;
@@ -1281,7 +1281,7 @@ function pc1(x){return x==null||!isFinite(x)?'—':Math.round(x*100)+'%';}
 function gr(a,b){return b>0?a/b-1:(a>0?Infinity:null);}
 function sgn(x){if(x===Infinity)return L==='zh'?'新增':'Baru';if(x==null||!isFinite(x))return '—';if(x>1)return '>100%';var v=Math.round(x*100);return (v>0?'+':'')+v+'%';}
 function achCol(x){return x==null?'#888':x<0.85?'#b3261e':x<1?'#b26a00':'#1d7a3a';}
-function ymLbl(ym){var y=ym.slice(0,4),m=Number(ym.slice(5,7)),mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return mn[m-1]+' '+y;}   // 12-02 Victory 定：月份统一英文简称 Dec 2026（中文、印尼文界面一样）
+function ymLbl(ym){var y=ym.slice(0,4),m=Number(ym.slice(5,7));return L==='zh'?y+'年'+m+'月':['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][m-1]+' '+y;}   // 12-03 Victory 定：月份随语言——中文 2026年12月，印尼文 Des 2026（下载文件名、存档表仍用英文）
 function mdLbl(d){return L==='zh'?Number(d.slice(5,7))+'/'+Number(d.slice(8,10)):Number(d.slice(8,10))+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(d.slice(5,7))-1];}
 // 每家店的指标（本月 = 截至数据日；上月 = 整月）
 // GrabMart 从 2026-09 开始有数据（9–10 月 = 对账过的数，11 月起 = Grab 后台），对比月早于 9 月就不比（显示「—」）
@@ -1443,7 +1443,7 @@ function scCheckMod(){var d=loadDraft(),h='<h2 style="margin:4px 0 10px">'+(L===
  if((S.user.entries||[]).length)h+=ecard(1,"S.fromDash=0;navTo('myrec')",'user',L==='zh'?'我的记录':'Riwayat saya',L==='zh'?'最近 60 天自己做过的检查，按门店看，只读':'Inspeksi saya 60 hari terakhir, per toko');
  return h;}
 function loadFin(who){if(!who)S.finLoading=1;S.finWhoC=S.finWhoC||{};run('getPettyCash',who?[S.token,who]:[S.token],function(r){if(who){S.finWhoC[who]=r;if(S.finWhoName===who)S.finWho=r;}else{S.finLoading=0;S.fin=r;S.finErr=0;try{localStorage.setItem(finKey(),JSON.stringify(r));}catch(e){}}if(S.mod==='fin')render();},function(){if(!who)S.finLoading=0;if(S.mod==='fin'&&!(who?S.finWho:S.fin)){S.finErr=1;render();}});}
-function pLabel(p){var zh=L==='zh',m=/^(\d{4})(\d{2})$/.exec(p),mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];if(m)return mn[Number(m[2])-1]+' '+m[1];if(/26H1/.test(p))return zh?'2026 上半年':'Jan–Jun 2026';var y=/(\d{4})/.exec(p);return y?y[1]:p;}
+function pLabel(p){var zh=L==='zh',m=/^(\d{4})(\d{2})$/.exec(p);if(m)return ymLbl(m[1]+'-'+m[2]);if(/26H1/.test(p))return zh?'2026 上半年':'Jan–Jun 2026';var y=/(\d{4})/.exec(p);return y?y[1]:p;}
 function pcHist(me,title){var zh=L==='zh';if(!me)return '<div class="card">'+(zh?'暂时没有你的备用金记录。如果你领过备用金，请联系 Finance 核对姓名。':'Belum ada catatan petty cash atas namamu. Jika pernah menerima petty cash, hubungi Finance untuk cek nama.')+'</div>';
  var neg=me.bal<0,h='<div class="card"><div class="small muted">'+(title||(zh?'我的备用金余额':'Saldo petty cash saya'))+'</div><div style="font-size:30px;font-weight:800;margin:2px 0'+(neg?';color:#2e7d32':'')+'">'+rp(Math.abs(me.bal))+'</div><div class="small '+(neg?'':'muted')+'" style="'+(neg?'color:#2e7d32':'')+'">'+(neg?(zh?'核销超过领用，这部分是公司应付你的':'Realisasi melebihi pengajuan; jumlah ini akan dibayar perusahaan ke kamu'):(zh?'还在你手上、未核销的钱':'Uang yang masih di tanganmu dan belum direalisasi'))+'</div></div>';
  var ln=function(l,v,c,sign){return '<div style="display:flex;justify-content:space-between;font-size:14px;padding:3px 0"><span class="muted">'+l+'</span><span style="color:'+c+'">'+sign+rp(Math.abs(v)).replace('-','')+'</span></div>';};
@@ -1594,8 +1594,8 @@ function fMapOk(k,key,v){finCall('mapSet',[{kind:k,key:key,value:v}],function(){
 // ----- 财务对账入口 -----
 // ----- 财务总览 -----
 // ---------- 12-03 第二轮（Victory 12/2 夜定）：排版统一、收入三组、费用两层、月份写法 Nov 2026、对账写完整金额、下载 Excel ----------
-function fMonthLb(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(4)-1]+' '+m.slice(0,4);}
-function fD(d){if(!d)return '—';var s=String(d);return +s.slice(8,10)+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+s.slice(5,7)-1];}
+function fMonthLb(m){return ymLbl(m.slice(0,4)+'-'+m.slice(4,6));}
+function fD(d){if(!d)return '—';var s=String(d);return L==='zh'?(+s.slice(5,7))+'/'+(+s.slice(8,10)):+s.slice(8,10)+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][+s.slice(5,7)-1];}
 function fjt(v){v=Number(v)||0;return Math.abs(v)>=1e6?'<span class="fjt" title="'+rp(v)+'" onclick="toast(\''+rp(v)+'\')">'+jt(v)+'</span>':rp(v);}
 function fMonPick(avail){var m=S.fM||fMonthNow(),av=avail&&avail.length?avail:[m];var h='<span class="sl-mon" onclick="S.fPick=1;render()">'+fMonthLb(m)+' <b style="font-size:10px">▼</b></span>';
  if(S.fPick)h+='<div class="sl-mask" onclick="if(event.target===this){S.fPick=0;render()}"><div class="sl-sheet"><div style="font-weight:700;margin:2px 4px 8px">'+fzh('选月份','Pilih bulan')+'</div>'+av.map(function(y){return '<div class="it'+(y===m?' on':'')+'" onclick="S.fM=\''+y+'\';S.fPick=0;render()"><span>'+fMonthLb(y)+'</span><span class="muted">'+(y===fMonthNow()?fzh('进行中','berjalan'):'')+'</span></div>';}).join('')+'</div></div>';
