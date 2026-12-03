@@ -1797,7 +1797,8 @@ function fClose(){var zh=L==='zh',m=S.fM||fMonthDef(),d=fLoad('cl','closeInfo',[
  return h;}
 function fCloseAct(fn){finCall(fn,[S.fM||fMonthDef()],function(r){if(r&&r.ok===false){toast(fzh('还有没打勾的项','Masih ada yang belum'));return;}fClear();toast(fzh('已完成','Selesai'));render();},function(e){toast(finErr8(e));});}
 // ----- 财务对账入口：标题 → 4 个标签（带待处理数）+ 月份 + 下载 → 说明一行 → 内容 -----
-function fDlWhat(tab){if(tab==='bench')return 'bench';if(tab==='exp')return S.fAk?'expense:'+S.fAk:'expense';if(tab==='inc'){if(S.fStore||S.fGrid)return 'store';var s=S.fInc||'store';return s==='other'?'irregular':s;}return '';}
+// 12-03 第三批：收入对账在哪个小页签下载都是同一份收入 Excel；支出对账也只有一份（不按卡片分）
+function fDlWhat(tab){if(tab==='bench')return 'bench';if(tab==='exp')return 'expense';if(tab==='inc')return 'income';return '';}
 function scFinRecon(){var zh=L==='zh',tab=S.fTab||'bench',m=S.fM||fMonthDef();if(S.fSet)return fSet();
  var b=fLoad('bd','badges',[m]);var bd=b&&!b._ing&&!b._err?b:{};
  // 先在后台把其他几页的数据也取了，切换标签时不用等
