@@ -1650,7 +1650,7 @@ function fStores(){var zh=L==='zh',m=S.fM||fMonthNow();if(S.fStore)return fStore
  var op=function(sym,lb,v,sub,cls){return '<div class="fq'+(cls?' '+cls:'')+'"><div class="l">'+(sym?'<b>'+sym+'</b> ':'')+lb+'</div><div class="v">'+rp(v)+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';};
  var h='<div class="card" style="padding:12px 14px"><div class="fsec" style="margin-bottom:8px">'+fzh('一、门店收款','1. Penerimaan toko')+' <span class="n">'+fzh('钱收到了没有','uang sudah diterima?')+'</span></div><div class="fqr">'
   +op('',fzh('POS 总销售','Total penjualan POS'),pa,fzh('含 GrabMart 单 · 到 ','termasuk GrabMart · s/d ')+fD(fCap(d.asOf.pos,d.month)))
-  +op('−','GrabMart',T.grab||0,fzh('POS 里的 GrabMart 单','order GrabMart di POS'))
+  +op('−','GrabMart',T.grab||0,fzh('GrabMart 平台 · 到 ','data platform GrabMart · s/d ')+(d.asOf.grab?fD(fCap(d.asOf.grab,d.month)):'—'))
   +op('−','EDC/QR',T.merchant,fzh('收款成功 · 到 ','sukses · s/d ')+fD(fCap(d.asOf.merchant,d.month)))
   +op('−',fzh('顾客转账','Transfer pelanggan'),T.xfer||0,fzh('工作台确认过的','dikonfirmasi di Meja kerja'))
   +op('=',fzh('本月差额','Selisih bulan ini'),diff,fzh('历史累计差额 ','Selisih kumulatif ')+rp(T.unpaid),Math.abs(diff)>1e6?'red':'')
