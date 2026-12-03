@@ -1494,7 +1494,7 @@ function scFin(){var zh=L==='zh',f=S.fin,pc=(S.boot&&S.boot.pc)||{},h='';
  if(S.finSub==='overview')return finPerm().recon?scFinOverview():(S.finP?'':wait());
  if(S.finSub==='manual')return scFinManual();
  if(S.finSub==='cat')return scFinCat();
- if(S.finSub==='all')return finBack()+'<h2 style="margin:4px 0 10px">'+(zh?'团队备用金':'Petty cash tim')+'</h2>'+(f?finNote(f)+(f.full?pcChk():'')+'<div class="card"><div class="small muted">'+(zh?'按余额从高到低，点名字看明细':'Urut dari saldo terbesar; ketuk nama untuk detail')+'</div>'+(f.list||[]).map(function(x,i){return '<div onclick="finWhoOpen('+i+')" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer"><span>'+esc(x.name)+'</span><b'+(x.bal<0?' style="color:#2e7d32"':'')+'>'+rp(x.bal)+' ›</b></div>';}).join('')+'</div>':wait());
+ if(S.finSub==='all')return finBack()+'<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px"><h2 style="margin:0">'+(zh?'团队备用金':'Petty cash tim')+'</h2><span class="fdl" onclick="fDl(\'petty\',fMonthNow())">↓ Excel</span></div>'+(f?finNote(f)+(f.full?pcChk():'')+'<div class="card"><div class="small muted">'+(zh?'按余额从高到低，点名字看明细':'Urut dari saldo terbesar; ketuk nama untuk detail')+'</div>'+(f.list||[]).map(function(x,i){return '<div onclick="finWhoOpen('+i+')" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer"><span>'+esc(x.name)+'</span><b'+(x.bal<0?' style="color:#2e7d32"':'')+'>'+rp(x.bal)+' ›</b></div>';}).join('')+'</div>':wait());
  h='<h2 style="margin:4px 0 10px">'+(zh?'财务':'Keuangan')+'</h2>';
  var card=function(go,icon,title,sub){return ecard(1,'S.finSub=\''+go+'\';render();window.scrollTo(0,0)',icon,title,sub);};
  var fp0=finPerm();
@@ -1621,7 +1621,7 @@ function fHint(m,lock,last){var now=fMonthNow();if(lock&&(lock.locked_at||lock.l
 var FMOI={'人工以及相关-外包':'Gaji Karyawan / Bonus, dll.','货款':'Biaya Barang & Pembelian','房租及水电':'Sewa, Utilitas & Properti','运营费用':'Biaya Operasional Toko','建店费用':'Renovasi, Furnitur & Elektronik','仓储物流费':'Biaya Pergudangan & Logistik','技术服务费':'Biaya Layanan Teknis','业务招待费':'Biaya Jamuan Bisnis','宣传推广费-其他':'Biaya Promosi & Pemasaran','新店保证金':'Deposit / Jaminan (Dapat Dikembalikan)','税费':'Pajak','备用金（预支）':'Petty cash (uang muka)','还款（不计入费用）':'Pengembalian (bukan biaya)'};
 function fMo(t){return L==='zh'?t:String(t||'').split('、').map(function(x){return FMOI[x]||x}).join(', ');}
 function fCap(d,m){if(!d||!m)return d;var e=new Date(Date.UTC(+String(m).slice(0,4),+String(m).slice(4,6),0)).toISOString().slice(0,10);return d>e?e:d;}
-function fDl(what){toast(fzh('正在生成…','Membuat file…'));finCall('exportXlsx',[S.fM||fMonthDef(),what,L==='zh'?'zh':'id'],gdDl,function(e){toast(finErr8(e));});}
+function fDl(what,mon){toast(fzh('正在生成…','Membuat file…'));finCall('exportXlsx',[mon||S.fM||fMonthDef(),what,L==='zh'?'zh':'id'],gdDl,function(e){toast(finErr8(e));});}
 function fDlBtn(what){return S._desk&&what?'<span class="fdl" onclick="fDl(\''+what+'\')">↓ Excel</span>':'';}
 function fNum(v){return Math.abs(v)>0.5?rp(v):'—';}
 function fK(lb,v,sub,cls){return '<div class="fk'+(cls?' '+cls:'')+'"><div class="l">'+lb+'</div><div class="v">'+v+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div>';}
@@ -1777,7 +1777,7 @@ var FTX={A:['A 营业收入','A Pendapatan usaha'],B:['B 转租租金（冲房�
 var FFEE={fee_bank:['银行月费','Biaya bulanan bank'],fee_txn:['转账手续费','Biaya transfer'],other_out:['其他','Lainnya'],fee_edc:['EDC/QRIS 手续费','Biaya EDC/QRIS'],fee_grab:['GrabMart 平台费','Biaya GrabMart'],fee_toko:['Tokopedia 平台费','Biaya Tokopedia']};
 function fBars(list,lab,sub){var mx=Math.max.apply(null,list.map(function(x){return Math.abs(x.v)}).concat([1]));return list.map(function(x){return '<div class="fbar'+(sub?' fsub':'')+'"><span class="lb">'+lab(x)+'</span><span class="tr"><i style="width:'+Math.round(Math.abs(x.v)/mx*100)+'%"></i></span><span class="vv">'+fjt(x.v)+'</span></div>';}).join('');}
 function scFinOverview(){var zh=L==='zh',m=S.fM||fMonthDef(),d=fLoad('ov','overview',[m]),w=fWait(d);
- var h=finBack()+'<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><h2 style="margin:0">'+fzh('财务总览','Ringkasan keuangan')+'</h2>'+fMonPick(d&&d.avail)+'</div>';if(w)return h+w;var c=d.cur;
+ var h=finBack()+'<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px"><h2 style="margin:0">'+fzh('财务总览','Ringkasan keuangan')+'</h2><div class="ftool">'+fDlBtn('overview')+fMonPick(d&&d.avail)+'</div></div>';if(w)return h+w;var c=d.cur;
  h+=c.fixed?'<div class="fhint">🔒 '+fzh('已锁账 · 旧表关账数（只有一级分类）','Terkunci · angka tutup buku lama')+'</div>':fHint(m,c.lock,c.lastBank);
  h+='<div class="fk4">'+fK(fzh('收入','Pendapatan'),fjt(c.income),fzh('常规 + 非常规','Rutin + non-rutin'))+fK(fzh('支出','Pengeluaran'),fjt(c.expense))+fK(fzh('净流入','Arus bersih'),fjt(c.net),'',c.net<0?'red':'')+fK(fzh('还没对完（不计入）','Belum cocok (tidak dihitung)'),fjt(c.pendAmt),(c.pendN||0)+fzh(' 笔',' x'),c.pendN?'warn':'')+'</div>';
  var lbl=function(x){return esc(zh?x.zh:x.id_);};
