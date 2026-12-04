@@ -109,6 +109,7 @@ input[type=date],input[type=month]{max-width:100%;min-width:0;box-sizing:border-
 .drg{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 6px 0 12px;border:1px solid #ddd;border-radius:999px;background:#fff;font-size:13px}
 .drg .dri{min-height:0!important;height:30px;width:118px!important;max-width:none!important;margin:0;padding:0 2px;border:0;border-radius:0;background:transparent;font-size:13px;color:#111;font-family:inherit;display:inline-block}
 .drg .dri::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer;margin-left:2px}
+input[type=date]{font-family:inherit;color:#111}input[type=date]::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
 .drg .drs{color:#999;padding:0 4px}
 </style></head><body>
 <header><div style="display:flex;align-items:center;gap:8px"><span id="homeBtn"></span><b>LK</b> Hub</div><div><span id="sync" class="sync"></span> <button id="langBtn" class="lang" onclick="toggleLang()">ID | 中文</button></div></header>
@@ -944,10 +945,10 @@ function scOps(){var zh=L==='zh',tab=[2,4,5].indexOf(S.opT)>=0?S.opT:0,h='<h2 st
  return tab===2?h+opsPts(ld):tab===4?h+opsSumV(ld):tab===5?h+cctvV(ld):h+opsDay(ld);}
 function opsNo(d){var zh=L==='zh';return d&&d.err==='NO_ACCESS'?'<div class="card" style="text-align:center;color:#888;padding:28px 16px"><div style="font-size:15px;font-weight:600;color:#666">'+(zh?'暂无权限':'Belum ada akses')+'</div><div class="small" style="margin-top:6px">'+(zh?'门店运营按你负责的门店显示。如果你负责门店但看不到，请联系 IT。':'Ditampilkan sesuai toko yang kamu pegang. Jika seharusnya bisa, hubungi IT.')+'</div></div>':'';}
 function opsDay(ld){var zh=L==='zh',dt=S.opD||'',k='opsT_'+dt,d=(S.sd||{})[k];
- if(!d){sdmLoad(k,'opsToday',{date:dt});return '<input type="date" value="'+dt+'" onchange="S.opD=this.value;render()" style="margin-bottom:10px">'+ld;}
+ if(!d){sdmLoad(k,'opsToday',{date:dt});return '<div style="margin-bottom:10px"><span class="drg"><input type="date" class="dri" value="'+dt+'" onchange="S.opD=this.value;render()"></span></div>'+ld;}
  if(!d.ok)return opsNo(d);
  var list=sdFilter(d.list),bad=list.filter(function(s){return s.lvl!=='ok';}),ok=list.filter(function(s){return s.lvl==='ok';}),isT=d.date===d.today;
- var h=sdRegBar(d.regs)+'<input type="date" value="'+d.date+'" max="'+d.today+'" onchange="S.opD=this.value;render()" style="margin-bottom:10px">';
+ var h=sdRegBar(d.regs)+'<div style="margin-bottom:10px"><span class="drg"><input type="date" class="dri" value="'+d.date+'" max="'+d.today+'" onchange="S.opD=this.value;render()"></span></div>';
  if(d.date<'2026-11-24')h+='<div class="guide" style="margin-bottom:10px">'+(zh?'LK Toko 11/24 门店才正式开始用（西区），这天之前门店没有打卡数据，下面显示「没人打卡」是正常的。':'LK Toko mulai dipakai 24/11. Sebelum itu belum ada data absen, jadi "tidak ada absen" di bawah ini normal.')+'</div>';
  h+='<div class="small muted" style="margin-bottom:8px">'+(zh?list.length+' 家店 · '+bad.length+' 家要跟进':list.length+' toko · '+bad.length+' perlu dicek')+'</div>';
  if(S._desk)return h+opsDesk(bad.concat(ok),isT,d.date);
