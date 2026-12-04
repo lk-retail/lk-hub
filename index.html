@@ -106,6 +106,10 @@ body.desk #toast{left:calc(50% + 116px)}
 input[type=date],input[type=month]{max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
 
 @keyframes spin{to{transform:rotate(360deg)}}
+.drg{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 6px 0 12px;border:1px solid #ddd;border-radius:999px;background:#fff;font-size:13px}
+.drg .dri{min-height:0!important;height:30px;width:118px!important;max-width:none!important;margin:0;padding:0 2px;border:0;border-radius:0;background:transparent;font-size:13px;color:#111;font-family:inherit;display:inline-block}
+.drg .dri::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer;margin-left:2px}
+.drg .drs{color:#999;padding:0 4px}
 </style></head><body>
 <header><div style="display:flex;align-items:center;gap:8px"><span id="homeBtn"></span><b>LK</b> Hub</div><div><span id="sync" class="sync"></span> <button id="langBtn" class="lang" onclick="toggleLang()">ID | 中文</button></div></header>
 <aside id="dnav"></aside><main id="app"></main><div id="toast"></div><div id="zoom" onclick="this.style.display='none'" style="position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:9"></div><div id="busy"><div id="busymsg"></div></div>
@@ -508,7 +512,7 @@ function scPLink(){var zh=L==='zh',r=S.plR,h='<div class="row" style="margin:8px
  return h+'<div class="card"><b>'+esc(r.store||'')+'</b>'+(urls.length>1?' <span class="small muted">'+urls.length+(zh?' 张':' foto')+'</span>':'')+'<div class="small muted" style="margin-bottom:10px">'+(zh?'链接几分钟内有效，过期刷新这页就行':'Berlaku beberapa menit, muat ulang jika kedaluwarsa')+'</div>'+body+'</div>';}
 // 门店检查 › 检查记录（替换「我的记录」）：日期区间（默认本月 1 号到今天，最多 60 天）+ 标准化 / 抽检
 function crDays(a,b){return Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5)+1;}
-function dateBox(f,t2,onF,onT){return '<input type="date" value="'+f+'" max="'+t2+'" onchange="'+onF+'" style="width:auto;margin:0;padding:6px 10px;border-radius:999px;font-size:13px;background:#fff"><span class="muted">–</span><input type="date" value="'+t2+'" min="'+f+'" onchange="'+onT+'" style="width:auto;margin:0;padding:6px 10px;border-radius:999px;font-size:13px;background:#fff">';}
+function dateBox(f,t2,onF,onT){return '<span class="drg"><input type="date" class="dri" value="'+f+'" max="'+t2+'" onchange="'+onF+'"><span class="drs">–</span><input type="date" class="dri" value="'+t2+'" min="'+f+'" onchange="'+onT+'"></span>';}
 function pill(lbl,on,click){return '<span class="back" style="margin:0;'+(on?'background:#111;color:#FDCD17':'')+'" onclick="'+click+'">'+lbl+'</span>';}
 function scChkRec(){var zh=L==='zh',desk=S._desk,td=String((S.boot&&S.boot.serverTime)||'').slice(0,10),f=S.crF||td.slice(0,8)+'01',to=S.crT||td,k=S.crK==='spot'?'spot':'std';
  var h=desk?'':backBtn()+'<h2 style="margin:4px 0 2px">'+(zh?'检查记录':'Riwayat cek')+'</h2>',n=crDays(f,to),bad=f>to||n>60;
