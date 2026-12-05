@@ -2455,15 +2455,15 @@ var SYS_TR=[
  [/^PO 沟通中(?:：([\s\S]*))?$/,function(m){return 'Diskusi PO'+(m[1]?': '+m[1]:'');}],
  [/^经销商回传：(.*?)，(\d+) 个 SKU，(\d+) 件(?:，发票 ([\s\S]*))?$/,function(m){return 'Balasan distributor: '+m[1]+', '+m[2]+' SKU, '+m[3]+' pcs'+(m[4]?', faktur '+m[4]:'');}],
  [/^经销商回传(?:：([\s\S]*))?$/,function(m){return 'Balasan distributor'+(m[1]?': '+m[1]:'');}],
- [/^删除回传：(.*?)(?:，同时撤销到货 (\d+) 件)?(?:（([\s\S]*)）)?$/,function(m){return 'Hapus balasan: '+m[1]+(m[2]?', sekaligus batalkan kedatangan '+m[2]+' pcs':'')+(m[3]?' ('+m[3]+')':'');}],
- [/^到仓 (\d+) 件 · ([\s\S]*)$/,'Barang datang $1 pcs · $2'],[/^到仓(?:：([\s\S]*))?$/,function(m){return 'Barang datang'+(m[1]?': '+m[1]:'');}],
+ [/^删除回传：(.*?)(?:，同时撤销到货 (\d+) 件)?(?:（([\s\S]*)）)?$/,function(m){return 'Hapus balasan distributor: '+m[1]+(m[2]?', sekaligus batalkan kedatangan '+m[2]+' pcs':'')+(m[3]?' ('+m[3]+')':'');}],
+ [/^到仓 (\d+) 件 · ([\s\S]*)$/,'Barang masuk gudang $1 pcs · $2'],[/^到仓(?:：([\s\S]*))?$/,function(m){return 'Barang masuk gudang'+(m[1]?': '+m[1]:'');}],
  [/^补填 DMS 单号 ([\s\S]*)$/,'Isi nomor DMS $1'],[/^完结(?:：([\s\S]*))?$/,function(m){return 'Selesai'+(m[1]?': '+m[1]:'');}],
  [/^补充：([\s\S]*)$/,'Tambahan: $1'],[/^匿名提交$/,'Dikirim anonim'],[/^提交$/,'Dikirim'],[/^已提交$/,'Sudah dikirim'],[/^已处理$/,'Sudah diproses'],
- [/^接单(?:，预计 (\S+) 修好)?(?:。([\s\S]*))?$/,function(m){return 'Diterima'+(m[1]?', perkiraan selesai '+m[1]:'')+(m[2]?'. '+m[2]:'');}],
+ [/^接单(?:，预计 (\S+) 修好)?(?:。([\s\S]*))?$/,function(m){return 'Tiket diambil'+(m[1]?', perkiraan selesai '+m[1]:'')+(m[2]?'. '+m[2]:'');}],
  [/^已修好 3 天没人确认，自动关闭$/,'Sudah diperbaiki 3 hari tanpa konfirmasi, ditutup otomatis'],
  [/^已修好(?:：([\s\S]*))?$/,function(m){return 'Sudah diperbaiki'+(m[1]?': '+m[1]:'');}],
- [/^门店确认修好(?:：([\s\S]*))?$/,function(m){return 'Toko konfirmasi sudah beres'+(m[1]?': '+m[1]:'');}],
- [/^门店说还没修好：([\s\S]*)$/,'Toko bilang belum beres: $1'],[/^回复：([\s\S]*)$/,'Balasan: $1'],
+ [/^门店确认修好(?:：([\s\S]*))?$/,function(m){return 'Toko konfirmasi sudah diperbaiki'+(m[1]?': '+m[1]:'');}],
+ [/^门店说还没修好：([\s\S]*)$/,'Toko menyatakan belum diperbaiki: $1'],[/^回复：([\s\S]*)$/,'Balasan: $1'],
  [/^转交给 (\S+?)(?:：([\s\S]*))?$/,function(m){return 'Diteruskan ke '+m[1]+(m[2]?': '+m[2]:'');}],
  [/^由反馈 #(\d+) 转成报修（([\s\S]*)）$/,'Dari laporan #$1 dijadikan perbaikan ($2)'],
  [/^(?:已)?转成报修单 #(\d+)(?:：([\s\S]*))?$/,function(m){return 'Dijadikan tiket perbaikan #'+m[1]+(m[2]?': '+m[2]:'');}],
@@ -2476,14 +2476,14 @@ var SYS_TR=[
  [/^（附件）$/,'(lampiran)'],[/^动态附件$/,'Lampiran'],
  [/^踩点 · ([\s\S]*)$/,function(m){var x=(typeof EX_SHOTS!=='undefined'?EX_SHOTS:[]).find(function(y){return y[1]===m[1]});return 'Survei · '+(x?x[2]:m[1]==='照片'?'Foto':m[1]);}],
  [/^上传(合同|收据|其他材料)：([\s\S]*)$/,function(m){return 'Upload '+SYS_CH[m[1]]+': '+m[2].replace(/；替代旧合同：(.*?)（旧合同仍保留）/,'; menggantikan kontrak lama: $1 (kontrak lama tetap disimpan)').replace(/；当晚自动识别$/,'; dibaca otomatis malam ini');}],
- [/^撤回误传的(合同|收据|其他材料)：([\s\S]*)（上传后 24 小时内撤回）$/,function(m){return 'Tarik '+SYS_CH[m[1]]+' yang salah upload: '+m[2]+' (dalam 24 jam setelah upload)';}],
- [/^标记作废：([\s\S]*?)（文件仍保留）(?:。原因：([\s\S]*))?$/,function(m){return 'Tandai batal: '+m[1]+' (file tetap disimpan)'+(m[2]?'. Alasan: '+m[2]:'');}],
+ [/^撤回误传的(合同|收据|其他材料)：([\s\S]*)（上传后 24 小时内撤回）$/,function(m){return 'Tarik kembali '+SYS_CH[m[1]]+' yang salah upload: '+m[2]+' (dalam 24 jam setelah upload)';}],
+ [/^标记作废：([\s\S]*?)（文件仍保留）(?:。原因：([\s\S]*))?$/,function(m){return 'Ditandai batal: '+m[1]+' (file tetap disimpan)'+(m[2]?'. Alasan: '+m[2]:'');}],
  [/^确认合同识别结果（([\s\S]*?)）：(?:按合同更新了 ([\s\S]*)|全部保留档案原值)$/,function(m){return 'Konfirmasi hasil baca kontrak ('+m[1]+'): '+(m[2]?'diperbarui sesuai kontrak '+m[2].split('、').map(sysExF).join(', '):'semua tetap pakai data arsip');}],
  [/^已被新合同替代：([\s\S]*)$/,'Diganti kontrak baru: $1'],
  [/^导入现有合同（文件在 Drive 租约合同文件夹）：([\s\S]*)$/,'Impor kontrak yang sudah ada (file di folder kontrak sewa Drive): $1'],
  [/^首批导入：[\s\S]*$/,'Impor awal dari tabel Store Info (Expansion) 2026-11-20; status sesuai keputusan buka/tutup toko 2026-11-18'],
  [/^手工记录（不在钉钉）：(转账归还|工资扣回)([\s\S]*)$/,function(m){return 'Catatan manual (tidak di DingTalk): '+(m[1]==='转账归还'?'dikembalikan lewat transfer':'potong gaji')+m[2];}],
- [/^出差 (\S+) ~ (\S+)，(\d+) 天，金额是预计费用；审批结果 ([\s\S]*)$/,function(m){return 'Dinas '+m[1]+' ~ '+m[2]+', '+m[3]+' hari, jumlah = perkiraan biaya; hasil approval '+(m[4]==='审批通过'?'Disetujui':m[4]);}]
+ [/^出差 (\S+) ~ (\S+)，(\d+) 天，金额是预计费用；审批结果 ([\s\S]*)$/,function(m){return 'Perjalanan dinas '+m[1]+' ~ '+m[2]+', '+m[3]+' hari, nominal adalah estimasi biaya; hasil approval '+(m[4]==='审批通过'?'Disetujui':m[4]);}]
 ];
 function sysTr(s){if(L==='zh'||!s)return s;s=String(s);for(var i=0;i<SYS_TR.length;i++){var r=SYS_TR[i],m=s.match(r[0]);if(m)return typeof r[1]==='function'?r[1](m):s.replace(r[0],r[1]);}return s;}
 function sysWho(w){return L!=='zh'&&(w==='系统'||w==='匿名')?(w==='系统'?'Sistem':'Anonim'):w;}
