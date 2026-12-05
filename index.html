@@ -1188,8 +1188,8 @@ function fxDetailUI(){var r=S.fx.v,c=r.can||{},h='<div><span class="back" onclic
   '<div style="font-weight:700;font-size:16px;margin-top:8px">'+(lpPlace(r)?esc(lpPlace(r))+' · ':'')+(r.kind==='repair'?lpCatName(r.cat)+(r.sub?' · '+lpSubName(r.cat,r.sub):''):'')+'</div>'+
   '<div class="small muted" style="margin-top:4px">'+String(r.at).slice(0,16).replace('T',' ')+' · '+(r.by_name?esc(r.by_name):zi('匿名','Anonim'))+(r.handler?' · '+zi('处理人 ','PIC ')+esc(r.handler):'')+(r.eta?' · '+zi('预计 ','perkiraan ')+r.eta:'')+(r.repeat_info?' · '+zi('7 天内同店同类：#','Toko & kategori sama dalam 7 hari: #')+r.repeat_info.id:'')+'</div>'+
   '<div style="margin-top:10px;white-space:pre-line;line-height:1.55">'+esc(r.body)+'</div>'+
-  (r.photos_deleted?'<div class="small muted" style="margin-top:10px">'+zi('照片已按规定删除（超过 12 个月）','Foto sudah dihapus sesuai aturan (lebih dari 12 bulan)')+'</div>':'')+((r.photos||[]).length&&!r.photos_deleted?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+r.photos.map(function(p){return '<a href="'+p+'" target="_blank"><img src="'+p+'" style="width:96px;height:96px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div>':'')+(r.reply?'<div style="background:#f4f4f2;border-radius:8px;padding:8px 10px;margin-top:10px">'+esc(r.reply)+'</div>':'')+'</div>';
- if((r.log||[]).length)h+='<div class="card"><b>'+zi('进度','Progres')+'</b>'+r.log.map(function(x){return '<div style="border-top:1px solid #eee;padding:8px 0;margin-top:6px"><div class="small muted">'+x.at+(x.who_name?' · '+esc(x.who_name):'')+'</div><div style="white-space:pre-line">'+esc(x.note||'')+'</div>'+((x.photos||[]).length?'<div style="display:flex;gap:6px;margin-top:6px">'+x.photos.map(function(p){return '<a href="'+p+'" target="_blank"><img src="'+p+'" style="width:64px;height:64px;object-fit:cover;border-radius:6px"></a>';}).join('')+'</div>':'')+'</div>';}).join('')+'</div>';
+  (r.photos_deleted?'<div class="small muted" style="margin-top:10px">'+zi('照片已按规定删除（超过 12 个月）','Foto sudah dihapus sesuai aturan (lebih dari 12 bulan)')+'</div>':'')+((r.photos||[]).length&&!r.photos_deleted?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+r.photos.map(function(p){return '<a href="'+p+'" target="_blank"><img src="'+p+'" style="width:96px;height:96px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div>':'')+(r.reply?'<div style="background:#f4f4f2;border-radius:8px;padding:8px 10px;margin-top:10px">'+esc(sysTr(r.reply))+'</div>':'')+'</div>';
+ if((r.log||[]).length)h+='<div class="card"><b>'+zi('进度','Progres')+'</b>'+r.log.map(function(x){return '<div style="border-top:1px solid #eee;padding:8px 0;margin-top:6px"><div class="small muted">'+x.at+(x.who_name?' · '+esc(sysWho(x.who_name)):'')+'</div><div style="white-space:pre-line">'+esc(sysTr(x.note||''))+'</div>'+((x.photos||[]).length?'<div style="display:flex;gap:6px;margin-top:6px">'+x.photos.map(function(p){return '<a href="'+p+'" target="_blank"><img src="'+p+'" style="width:64px;height:64px;object-fit:cover;border-radius:6px"></a>';}).join('')+'</div>':'')+'</div>';}).join('')+'</div>';
  var A='',st=r.status;
  if(r.kind==='repair'){
   if(st==='open'&&c.take)A+=lbl(zi('接单','Ambil'))+'<input id="fxeta" type="date" class="gdi"> <span class="small muted">'+zi('预计哪天修好（可不填）','perkiraan selesai (opsional)')+'</span>'+fxIn('fxn',zi('备注（可不填）','Catatan (opsional)'))+'<div style="margin-top:8px">'+gdBtn(zi('接单','Ambil'),'fxAct(\'take\')',1)+'</div>';
@@ -1876,7 +1876,7 @@ function fExp(){var zh=L==='zh',m=S.fM||fMonthDef(),d=fLoad('ex','expense',[m]),
  if(wt.length)h+='<div class="card" style="background:#f6f6f4"><div class="fsec" style="color:#666">'+fzh('等银行流水','Tunggu mutasi')+' <span class="n">'+wt.length+'</span> <span class="small muted" style="font-weight:400">'+fzh('流水只到 ','Mutasi s/d ')+fD(cv)+(acc?'（'+acc+'）':'')+'</span></div><div class="small muted" style="margin-bottom:4px">'+fzh('审批完结在流水日期之后，付款可能在还没传的那几天里。流水传上来会自动对上，不用处理。','Pengajuan selesai setelah tanggal mutasi terakhir; pembayaran mungkin di hari yang belum diupload. Akan cocok otomatis, tidak perlu diproses.')+'</div>'
   +wt.map(function(a){return '<div class="frow" style="padding:8px 0;border-bottom:1px solid #ececea;font-size:13.5px;color:#666"><span>'+fD(a.d)+' · '+esc(a.payee||a.person||'')+' · '+esc(a.approval_id||'')+(a.mo?' · '+esc(fMo(a.mo)):'')+'</span><span>'+rp(a.amount)+'</span></div>';}).join('')+'</div>';
  if(S.fUnHi&&S.fUnScr){S.fUnScr=0;setTimeout(function(){var e=document.getElementById('fun_'+String(S.fUnHi).replace(/[^\w-]/g,'_'));if(e)e.scrollIntoView({block:'center'});},80);}
- if((d.marked||[]).length)h+='<div class="card"><div class="fsec" style="cursor:pointer" onclick="S.fMkOpen=!S.fMkOpen;render()">'+fzh('已标记','Sudah ditandai')+' <span class="n">'+d.marked.length+' '+(S.fMkOpen?'▲':'▼')+'</span></div>'+(S.fMkOpen?d.marked.map(function(x){return '<div class="frow small" style="padding:6px 0;border-bottom:1px solid #f0f0ec"><span>'+fD(x.d)+' · '+esc(x.payee||'')+' · '+esc(x.approval_key)+' · <b>'+esc((FMKR[x.reason]||[x.reason,x.reason])[zh?0:1])+'</b>'+(x.note?' · '+esc(x.note):'')+' <span class="muted">'+esc(x.by_nick)+'</span>'+(d.canMark?' <span class="fdl" style="padding:2px 8px" onclick="fUnmark(\''+esc(x.approval_key)+'\')">'+fzh('撤销','Batal')+'</span>':'')+'</span><b>'+rp(x.amount)+'</b></div>';}).join(''):'')+'</div>';
+ if((d.marked||[]).length)h+='<div class="card"><div class="fsec" style="cursor:pointer" onclick="S.fMkOpen=!S.fMkOpen;render()">'+fzh('已标记','Sudah ditandai')+' <span class="n">'+d.marked.length+' '+(S.fMkOpen?'▲':'▼')+'</span></div>'+(S.fMkOpen?d.marked.map(function(x){return '<div class="frow small" style="padding:6px 0;border-bottom:1px solid #f0f0ec"><span>'+fD(x.d)+' · '+esc(x.payee||'')+' · '+esc(x.approval_key)+' · <b>'+esc((FMKR[x.reason]||[x.reason,x.reason])[zh?0:1])+'</b>'+(x.note?' · '+esc(sysTr(x.note)):'')+' <span class="muted">'+esc(x.by_nick)+'</span>'+(d.canMark?' <span class="fdl" style="padding:2px 8px" onclick="fUnmark(\''+esc(x.approval_key)+'\')">'+fzh('撤销','Batal')+'</span>':'')+'</span><b>'+rp(x.amount)+'</b></div>';}).join(''):'')+'</div>';
  if(S.fAk&&(d.kinds||[]).some(function(k){return k.kind===S.fAk}))return h+fApList(d);
  // 出账明细
  var row=function(l){var seen={},a=(l.appr||[]).filter(function(x){var k=(x.approval_id||x.kind)+'|'+(x.payee||x.person||'');if(seen[k])return false;seen[k]=1;return true;}).map(function(x){return esc(x.approval_id||x.kind)+' · '+esc(x.payee||x.person||'')}).join('<br>');var t=(FOUT[l.cls||'?']||[l.cls,l.cls])[zh?0:1];
@@ -2263,7 +2263,7 @@ function scExp(){var zh=L==='zh',E=S.ex||(exInit(),S.ex);
   +rows.map(function(s){var tag=s.tag?' <span style="display:inline-block;padding:1px 7px;border:1px solid #111;border-radius:9px;font-size:11px">'+esc(exTag(s.tag))+'</span>':'';
    var ex=s.stage==='exit'?'<div class="small muted">'+exT('押金','Deposit')+'：'+({returned:exT('已退','Kembali'),not_returned:exT('不退','Tidak kembali'),none:exT('无押金','Tanpa deposit'),pending:exT('待确认','Belum jelas')}[s.exit_deposit_status]||exT('待确认','Belum jelas'))+' · '+exT('交接','Serah terima')+'：'+(s.exit_handover?exT('已完成','Selesai'):exT('未完成','Belum'))+'</div>':'';
    var rc=Number(s.recog)>0?' <span style="background:#FDCD17;border-radius:9px;padding:1px 7px;font-size:11px;font-weight:700">'+exT('合同识别待确认','Cek hasil kontrak')+'</span>':'';
-   return '<tr style="cursor:pointer" onclick="exOpen('+s.id+')"><td><b>'+esc(s.name)+'</b>'+tag+rc+'<div class="small muted">'+esc(s.code)+'</div></td><td class="small">'+exReg(s.region)+' · '+esc(exTy(s.store_type||''))+'</td><td class="small">'+esc(s.next_action||'—')+ex+'</td><td class="small">'+esc(s.owner||'')+'</td></tr>';}).join('')+'</tbody></table></div>';
+   return '<tr style="cursor:pointer" onclick="exOpen('+s.id+')"><td><b>'+esc(s.name)+'</b>'+tag+rc+'<div class="small muted">'+esc(s.code)+'</div></td><td class="small">'+exReg(s.region)+' · '+esc(exTy(s.store_type||''))+'</td><td class="small">'+esc(biPick(s.next_action)||'—')+ex+'</td><td class="small">'+esc(s.owner||'')+'</td></tr>';}).join('')+'</tbody></table></div>';
  return h;}
 
 function exField(lbl,v){return v===null||v===undefined||v===''?'':'<div style="display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:5px 0;font-size:14px"><div class="muted">'+lbl+'</div><div>'+esc(v)+'</div></div>';}
@@ -2292,7 +2292,7 @@ function exDetailUI(){var zh=L==='zh',E=S.ex,D=E.d,h='<div style="margin:4px 0 1
  // 材料：合同、收据（永久）、其他（12 个月）
  var F=D.files||[],box=function(ch,title,note,strong){var fs=F.filter(function(f){return f.channel===ch;});
   return '<div style="border:'+(strong?'2px solid #111':'1px solid #ddd')+';border-radius:10px;padding:10px 12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+title+'</b> <span class="small muted">· '+note+'</span></div>'+(ed?exBtnS(exT('上传','Unggah'),'S.ex.form=\'up_'+ch+'\';S.ex.up={};render()',strong):'')+'</div>'
-  +(fs.length?fs.map(function(f){return '<div class="small" style="padding:6px 0;border-top:1px solid #eee;margin-top:6px'+(f.voided?';opacity:.5':'')+'"><a href="'+esc(f.url)+'" target="_blank" rel="noopener">'+esc(f.name)+'</a>'+(f.voided?' <b>'+(f.replaced_by?exT('（已被新合同替代）','(sudah diganti)'):exT('（作废）','(batal)'))+'</b>':'')
+  +(fs.length?fs.map(function(f){return '<div class="small" style="padding:6px 0;border-top:1px solid #eee;margin-top:6px'+(f.voided?';opacity:.5':'')+'"><a href="'+esc(f.url)+'" target="_blank" rel="noopener">'+esc(sysTr(f.name))+'</a>'+(f.voided?' <b>'+(f.replaced_by?exT('（已被新合同替代）','(sudah diganti)'):exT('（作废）','(batal)'))+'</b>':'')
     +'<div class="muted">'+esc(f.at)+' · '+esc(f.by_nick)+(f.receipt_date?' · '+esc(f.receipt_date)+' · '+rp(f.amount_rp)+' · '+esc(f.pay_kind):'')+(ch==='contract'?' · '+({pending:exT('今晚识别','Dibaca malam ini'),done:exT('识别完待确认','Perlu dicek'),confirmed:exT('已确认','Sudah dicek'),failed:exT('识别失败，请人工核对','Gagal dibaca'),none:''}[f.recog_status]||''):'')+'</div>'
     +(ed&&f.fresh&&f.path.indexOf('drive:')!==0&&(String(f.by_nick).toLowerCase()===String(S.ex.data&&S.ex.data.me&&S.ex.data.me.nick||'').toLowerCase()||(S.ex.data&&S.ex.data.me&&S.ex.data.me.all))?'<a href="javascript:void(0)" style="color:#c00;margin-right:12px" onclick="exWithdraw('+f.id+')">'+exT('传错了，撤回（上传后 24 小时内）','Salah unggah, tarik kembali (24 jam)')+'</a>':'')
     +(ed&&!f.voided&&f.channel!=='other'?'<a href="javascript:void(0)" class="muted" onclick="exVoid('+f.id+')">'+exT('标记作废（文件仍保留）','Tandai batal')+'</a>':'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">'+exT('还没有上传','Belum ada')+'</div>')+'</div>';};
@@ -2300,7 +2300,7 @@ function exDetailUI(){var zh=L==='zh',E=S.ex,D=E.d,h='<div style="margin:4px 0 1
  // 动态记录
  var lg=(ed?'<textarea id="exlog" rows="3" placeholder="'+exT('写清谁、做了什么、对方原话、下一步','Siapa, apa yang dilakukan, jawaban pihak lain, langkah berikutnya')+'" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit"></textarea>'
   +'<div style="display:flex;gap:8px;justify-content:flex-end;margin:8px 0 4px"><button onclick="exLogPick()" style="padding:9px 12px;border:1px solid #ddd;background:#fff;border-radius:8px;font-family:inherit;cursor:pointer">'+exT('附照片 / 文件','Lampiran')+(E.logF&&E.logF.length?' ('+E.logF.length+')':'')+'</button>'+exBtnS(E.busy?exT('保存中…','Menyimpan…'):exT('保存','Simpan'),E.busy?'':'exLogSave()',1)+'</div>':'')
-  +((D.logs||[]).map(function(l){return '<div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;border-top:1px solid #eee;padding:8px 0"><div class="small muted">'+esc(l.at)+'<div style="color:#111;font-weight:700">'+esc(l.who)+'</div></div><div class="small" style="white-space:pre-line">'+esc(l.text)
+  +((D.logs||[]).map(function(l){return '<div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;border-top:1px solid #eee;padding:8px 0"><div class="small muted">'+esc(l.at)+'<div style="color:#111;font-weight:700">'+esc(l.who)+'</div></div><div class="small" style="white-space:pre-line">'+esc(sysTr(l.text))
    +((l.urls||[]).length?'<div style="margin-top:4px">'+l.urls.map(function(u,i){return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+exT('附件 ','File ')+(i+1)+'</a>';}).join(' · ')+'</div>':'')+'</div></div>';}).join('')||'<div class="small muted">'+exT('还没有记录','Belum ada catatan')+'</div>');
  h+=exSec(exT('动态记录','Catatan'),lg);
  return h;}
@@ -2430,7 +2430,66 @@ var GD_SC={open:['#f1f0ec','#555'],locked:['#fff3c4','#7a5c00'],confirmed:['#fff
 function gdStageTag(s){var c=GD_SC[s]||GD_SC.open;return '<span style="display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;background:'+c[0]+';color:'+c[1]+'">'+gdStage(s)+'</span>';}
 // 记录的说法按动作代码换语言（待开发第 14 行⑤）；没代码的旧记录照原文
 var GD_ACT={short_override:['仓库不够仍确认','Tetap konfirmasi walau stok kurang'],alloc:['系统分配','Alokasi sistem'],lock:['分配锁定','Dikunci'],wh_confirm:['仓库确认','Gudang konfirmasi'],ship:['货品发出','Barang dikirim'],courier:['改快递信息','Ubah info kurir'],receive:['门店确认收货','Toko terima'],reject:['门店拒收','Toko menolak'],resolve_right:['拒收处理：门店说得对，数量改成实际收到','Proses tolak: toko benar, jumlah disesuaikan'],resolve_wrong:['拒收处理：门店说得不对，数量不改','Proses tolak: toko salah, jumlah tetap'],resolve_to:['拒收处理完：新的 DMS 调拨单','Selesai: DMS baru'],resolve_back:['退回第 1 步重新处理','Kembali ke langkah 1'],resolve:['拒收处理','Proses tolak']};
-function gdLogTxt(x){if(x.kind==='qty')return esc(x.name||x.code)+'：'+gdN(x.q_from)+' → '+gdN(x.q_to)+(x.reason?'（'+esc(x.reason)+'）':'');var a=GD_ACT[x.act];if(!a||L==='zh')return esc(x.reason||'');var r=String(x.reason||''),i=r.search(/[：:·]/);if(x.act==='reject')return esc(a[1]);return esc(a[1])+(x.act==='ship'||x.act==='resolve_to'||x.act==='courier'?' · '+esc(r.replace(/^[^A-Z0-9]*/,'')):i>0?' · '+esc(r.slice(i+1).trim()):'');}
+// 系统写进数据库的中文句子 → 印尼文（R290 / 待开发 #107）。只翻系统固定的句式，用户自己写的部分原样保留；新功能按 R290 存代码，不再往这里加
+var SYS_RK={'数量不对':'Jumlah salah','有损坏':'Rusak','发错货':'Salah kirim','其他':'Lainnya'},SYS_CH={'合同':'kontrak','收据':'kuitansi','其他材料':'dokumen lain'};
+function sysRk(w){var m=String(w).match(/^(数量不对|有损坏|发错货|其他)(?:：([\s\S]*))?$/);return m?SYS_RK[m[1]]+(m[2]?': '+m[2]:''):w;}
+function sysExF(k){var f=(typeof EX_EDIT!=='undefined'?EX_EDIT:[]).find(function(x){return x[0]===k||x[1]===k});return f?f[2]:k;}
+function sysExS(z){if(typeof EXL==='undefined')return z;var k=Object.keys(EXL).find(function(x){return EXL[x]===z});return k&&typeof EXL_ID!=='undefined'?EXL_ID[k]:z;}
+var SYS_TR=[
+ [/^系统分配$/,'Alokasi sistem'],[/^分配锁定$/,'Dikunci'],
+ [/^仓库确认 v(\d+)(?:（改了 (\d+) 项）)?$/,function(m){return 'Gudang konfirmasi v'+m[1]+(m[2]?' ('+m[2]+' item diubah)':'');}],
+ [/^仓库不够仍确认：([\s\S]*?)（([\s\S]*)）$/,function(m){return 'Tetap konfirmasi walau stok kurang: '+m[1]+' ('+m[2].replace(/ 差 /g,' kurang ').replace(/；/g,'; ')+')';}],
+ [/^货品发出 · ([\s\S]*)$/,'Barang dikirim · $1'],[/^快递：([\s\S]*)$/,'Kurir: $1'],
+ [/^门店拒收（第 (\d+) 次）：([\s\S]*)$/,function(m){return 'Toko menolak (ke-'+m[1]+'): '+sysRk(m[2]);}],
+ [/^门店确认收货(?:。备注：([\s\S]*))?$/,function(m){return 'Toko terima'+(m[1]?'. Catatan: '+m[1]:'');}],
+ [/^拒收处理：门店说得对，数量改成实际收到。([\s\S]*)$/,'Proses tolak: toko benar, jumlah disesuaikan · $1'],
+ [/^拒收处理：门店说得不对，数量不改。([\s\S]*)$/,'Proses tolak: toko salah, jumlah tetap · $1'],
+ [/^退回第 1 步重新处理：([\s\S]*)$/,'Kembali ke langkah 1: $1'],
+ [/^拒收处理完：新的 DMS 调拨单 (\S+)，请门店在 POS 确认收货$/,'Selesai: DMS baru $1, toko konfirmasi terima di POS'],
+ [/^稽查已处理(?:：([\s\S]*))?$/,function(m){return 'Sudah diproses audit'+(m[1]?': '+m[1]:'');}],
+ [/^门店备注：([\s\S]*)$/,'Catatan toko: $1'],
+ [/^([\s\S]*)（上传 Excel）$/,'$1 (upload Excel)'],
+ [/^系统建议$/,'Saran sistem'],[/^Victory 确认，PO 号 (\S+)$/,'Victory konfirmasi, No. PO $1'],
+ [/^仓库经理确认(?:：([\s\S]*))?$/,function(m){return 'Manajer gudang konfirmasi'+(m[1]?': '+m[1]:'');}],
+ [/^已导出给经销商(?:：([\s\S]*))?$/,function(m){return 'Diekspor ke distributor'+(m[1]?': '+m[1]:'');}],
+ [/^PO 沟通中(?:：([\s\S]*))?$/,function(m){return 'Diskusi PO'+(m[1]?': '+m[1]:'');}],
+ [/^经销商回传：(.*?)，(\d+) 个 SKU，(\d+) 件(?:，发票 ([\s\S]*))?$/,function(m){return 'Balasan distributor: '+m[1]+', '+m[2]+' SKU, '+m[3]+' pcs'+(m[4]?', faktur '+m[4]:'');}],
+ [/^经销商回传(?:：([\s\S]*))?$/,function(m){return 'Balasan distributor'+(m[1]?': '+m[1]:'');}],
+ [/^删除回传：(.*?)(?:，同时撤销到货 (\d+) 件)?(?:（([\s\S]*)）)?$/,function(m){return 'Hapus balasan: '+m[1]+(m[2]?', sekaligus batalkan kedatangan '+m[2]+' pcs':'')+(m[3]?' ('+m[3]+')':'');}],
+ [/^到仓 (\d+) 件 · ([\s\S]*)$/,'Barang datang $1 pcs · $2'],[/^到仓(?:：([\s\S]*))?$/,function(m){return 'Barang datang'+(m[1]?': '+m[1]:'');}],
+ [/^补填 DMS 单号 ([\s\S]*)$/,'Isi nomor DMS $1'],[/^完结(?:：([\s\S]*))?$/,function(m){return 'Selesai'+(m[1]?': '+m[1]:'');}],
+ [/^补充：([\s\S]*)$/,'Tambahan: $1'],[/^匿名提交$/,'Dikirim anonim'],[/^提交$/,'Dikirim'],[/^已提交$/,'Sudah dikirim'],[/^已处理$/,'Sudah diproses'],
+ [/^接单(?:，预计 (\S+) 修好)?(?:。([\s\S]*))?$/,function(m){return 'Diterima'+(m[1]?', perkiraan selesai '+m[1]:'')+(m[2]?'. '+m[2]:'');}],
+ [/^已修好 3 天没人确认，自动关闭$/,'Sudah diperbaiki 3 hari tanpa konfirmasi, ditutup otomatis'],
+ [/^已修好(?:：([\s\S]*))?$/,function(m){return 'Sudah diperbaiki'+(m[1]?': '+m[1]:'');}],
+ [/^门店确认修好(?:：([\s\S]*))?$/,function(m){return 'Toko konfirmasi sudah beres'+(m[1]?': '+m[1]:'');}],
+ [/^门店说还没修好：([\s\S]*)$/,'Toko bilang belum beres: $1'],[/^回复：([\s\S]*)$/,'Balasan: $1'],
+ [/^转交给 (\S+?)(?:：([\s\S]*))?$/,function(m){return 'Diteruskan ke '+m[1]+(m[2]?': '+m[2]:'');}],
+ [/^由反馈 #(\d+) 转成报修（([\s\S]*)）$/,'Dari laporan #$1 dijadikan perbaikan ($2)'],
+ [/^(?:已)?转成报修单 #(\d+)(?:：([\s\S]*))?$/,function(m){return 'Dijadikan tiket perbaikan #'+m[1]+(m[2]?': '+m[2]:'');}],
+ [/^([\s\S]*)（预计 (\S+) 修好）$/,'$1 (perkiraan selesai $2)'],
+ [/^修改了：([\s\S]*)$/,function(m){return 'Diubah: '+m[1].split('、').map(sysExF).join(', ');}],
+ [/^切换状态：(\S+) → (\S+?)。原因：([\s\S]*)$/,function(m){return 'Ganti status: '+sysExS(m[1])+' → '+sysExS(m[2])+'. Alasan: '+m[3];}],
+ [/^建点位（实地踩点），照片 (\d+) 张$/,'Buat lokasi (survei lapangan), $1 foto'],
+ [/^开业，生成门店 (\S+)；项目档案保留只读$/,'Buka toko, toko $1 dibuat; arsip proyek tetap (hanya baca)'],
+ [/^开业：由项目 (\S+) 生成门店。请数据专员在 Store Status 加这家店（Active）$/,'Buka: toko dibuat dari proyek $1. Data specialist tolong tambahkan toko ini di Store Status (Active)'],
+ [/^（附件）$/,'(lampiran)'],[/^动态附件$/,'Lampiran'],
+ [/^踩点 · ([\s\S]*)$/,function(m){var x=(typeof EX_SHOTS!=='undefined'?EX_SHOTS:[]).find(function(y){return y[1]===m[1]});return 'Survei · '+(x?x[2]:m[1]==='照片'?'Foto':m[1]);}],
+ [/^上传(合同|收据|其他材料)：([\s\S]*)$/,function(m){return 'Upload '+SYS_CH[m[1]]+': '+m[2].replace(/；替代旧合同：(.*?)（旧合同仍保留）/,'; menggantikan kontrak lama: $1 (kontrak lama tetap disimpan)').replace(/；当晚自动识别$/,'; dibaca otomatis malam ini');}],
+ [/^撤回误传的(合同|收据|其他材料)：([\s\S]*)（上传后 24 小时内撤回）$/,function(m){return 'Tarik '+SYS_CH[m[1]]+' yang salah upload: '+m[2]+' (dalam 24 jam setelah upload)';}],
+ [/^标记作废：([\s\S]*?)（文件仍保留）(?:。原因：([\s\S]*))?$/,function(m){return 'Tandai batal: '+m[1]+' (file tetap disimpan)'+(m[2]?'. Alasan: '+m[2]:'');}],
+ [/^确认合同识别结果（([\s\S]*?)）：(?:按合同更新了 ([\s\S]*)|全部保留档案原值)$/,function(m){return 'Konfirmasi hasil baca kontrak ('+m[1]+'): '+(m[2]?'diperbarui sesuai kontrak '+m[2].split('、').map(sysExF).join(', '):'semua tetap pakai data arsip');}],
+ [/^已被新合同替代：([\s\S]*)$/,'Diganti kontrak baru: $1'],
+ [/^导入现有合同（文件在 Drive 租约合同文件夹）：([\s\S]*)$/,'Impor kontrak yang sudah ada (file di folder kontrak sewa Drive): $1'],
+ [/^首批导入：[\s\S]*$/,'Impor awal dari tabel Store Info (Expansion) 2026-11-20; status sesuai keputusan buka/tutup toko 2026-11-18'],
+ [/^手工记录（不在钉钉）：(转账归还|工资扣回)([\s\S]*)$/,function(m){return 'Catatan manual (tidak di DingTalk): '+(m[1]==='转账归还'?'dikembalikan lewat transfer':'potong gaji')+m[2];}],
+ [/^出差 (\S+) ~ (\S+)，(\d+) 天，金额是预计费用；审批结果 ([\s\S]*)$/,function(m){return 'Dinas '+m[1]+' ~ '+m[2]+', '+m[3]+' hari, jumlah = perkiraan biaya; hasil approval '+(m[4]==='审批通过'?'Disetujui':m[4]);}]
+];
+function sysTr(s){if(L==='zh'||!s)return s;s=String(s);for(var i=0;i<SYS_TR.length;i++){var r=SYS_TR[i],m=s.match(r[0]);if(m)return typeof r[1]==='function'?r[1](m):s.replace(r[0],r[1]);}return s;}
+function sysWho(w){return L!=='zh'&&(w==='系统'||w==='匿名')?(w==='系统'?'Sistem':'Anonim'):w;}
+// 中文 / 印尼文 并排写的内容（如拓展「下一件要做的事」）：按当前语言只显示一半
+function biPick(s){if(!s)return s;var m=String(s).match(/^([\s\S]*[一-鿿][\s\S]*?) \/ ([^一-鿿]+)$/);return m?(L==='zh'?m[1]:m[2]):s;}
+function gdLogTxt(x){if(x.kind==='qty')return esc(x.name||x.code)+'：'+gdN(x.q_from)+' → '+gdN(x.q_to)+(x.reason?'（'+esc(sysTr(x.reason))+'）':'');if(L==='zh')return esc(x.reason||'');var t=sysTr(x.reason||''),a=GD_ACT[x.act];if(/[一-鿿]/.test(t)&&a)return esc(a[1]);return esc(t);}
 function gdStage(s){var x=GD_STAGE[s]||[s,s];return L==='zh'?x[0]:x[1];}
 var GD_PO=[['suggest','① 系统建议','① Saran sistem'],['victory','② Victory 已确认','② Victory OK'],['nia','③ 仓库经理已确认','③ Manajer gudang OK'],['exported','④ 已导出给经销商','④ Diekspor'],['talk','⑤ PO 沟通中','⑤ Diskusi PO'],['returned','⑥ 经销商已回传','⑥ Balasan distributor'],['arrived','⑦ 到仓中','⑦ Barang datang'],['closed','完结','Selesai']];
 function gdPoStage(s){var x=GD_PO.find(function(a){return a[0]===s})||[s,s,s];return L==='zh'?x[1]:x[2];}
@@ -2582,7 +2641,7 @@ function gdOrderUI(){var G=S.gd,D=G.d,h='<div style="margin:0 0 10px"><a href="j
  if(c.ops||c.wh)h+=gdBar('<input class="gdi" id="gdnc" placeholder="'+gT('加一个 SKU：条码','Tambah SKU: barcode')+'" style="width:200px" onchange="gdSkuPeek(this.value)"><span id="gdnci" class="small muted" style="max-width:280px"></span><input class="gdi" id="gdnq" type="number" min="1" placeholder="'+gT('数量','Jumlah')+'" style="width:90px">'+'<input class="gdi" id="gdnw" placeholder="'+gT('原因（必填）','Alasan (wajib)')+'" style="width:200px">'+gdBtn(gT('加上','Tambah'),'gdAddSku()')
   +'<span style="margin-left:auto">'+(c.ops?gdBtn(gT('保存调整','Simpan perubahan'),'gdSave(\'opsAdjust\')',1):'')+(c.wh?gdBtn(gT('④ 仓库确认','④ Konfirmasi gudang')+(o.stage==='confirmed'?gT('（再次）',' (lagi)'):''),'gdSave(\'whConfirm\')',1):'')+'</span>');
  var lg=D.log||[];
- h+=gdSec(gT('记录','Riwayat'))+'<div class="card">'+lg.map(function(x){return '<div class="small" style="padding:6px 0;border-bottom:1px solid #f0f0f0"><span class="muted">'+esc(x.at)+' · '+esc(x.who)+' · '+gT('节点 ','node ')+esc(x.node)+'</span>　'+gdLogTxt(x)+'</div>';}).join('')+'</div>';
+ h+=gdSec(gT('记录','Riwayat'))+'<div class="card">'+lg.map(function(x){return '<div class="small" style="padding:6px 0;border-bottom:1px solid #f0f0f0"><span class="muted">'+esc(x.at)+' · '+esc(sysWho(x.who))+' · '+gT('节点 ','node ')+esc(x.node)+'</span>　'+gdLogTxt(x)+'</div>';}).join('')+'</div>';
  return h;}
 // 发出 / 改快递（待开发第 14 行④）：DMS 单号必填；快递公司默认 Central Cargo；快递单号选填、以后能补
 function gdShipUI(){var G=S.gd,X=G.sh,cs=(G.d.couriers||[]).concat(['Other']),o=G.d.order;
@@ -2777,7 +2836,7 @@ function gdPoUI(){var G=S.gd,P=G.pd,h='<div style="margin:0 0 10px"><a href="jav
  if(arrSec)h+=gdSec(gT('⑦ 登记到仓','⑦ Catat barang datang'),gT('一张发票就是一批货，一次登记完：选发票后「本次到货」会按发票数量填好，实际到的不一样就改成实际数量，再点登记。登记错了就删除上面那份回传，重新上传、重新登记。','1 invoice = 1 kiriman, dicatat sekali: pilih invoice, kolom "datang kali ini" terisi sesuai invoice, ubah jika jumlah aktual beda, lalu Catat. Jika salah: hapus balasan di atas, unggah & catat ulang.'))
   +(arrInvs.length?gdBar(gdSel([['',gT('哪张发票的货','Invoice yang mana')]].concat(arrInvs.map(function(i){return [i.id,i.supplier+(i.invoice_no?' · '+i.invoice_no:'')];})),G.arrInv,"S.gd.arrInv=this.value;if(this.value)gdArrFill()",'260px')+'<input class="gdi" id="gddms" placeholder="'+gT('DMS 采购单号（可先空着）','No. PO DMS (boleh nanti)')+'" style="width:220px">'+gdBtn(gT('登记','Catat'),'gdPoArrive()',1)):gdEmpty(gT('所有发票都已登记到货。','Semua invoice sudah dicatat datang.')));
  if((P.arrivals||[]).length)h+=gdSec(gT('到仓记录','Riwayat datang'))+'<div class="card">'+P.arrivals.map(function(a){return '<div class="small" style="padding:5px 0;border-bottom:1px solid #f0f0f0'+(a.void_at?';color:#a0a09a':'')+'">'+(a.void_at?'<span class="gdtag" style="background:#ececea;color:#666">'+gT('已撤销','Dibatalkan')+'</span> ':'')+esc(a.at)+' · '+esc(a.who)+(a.supplier?' · '+esc(a.supplier)+(a.invoice_no?' '+esc(a.invoice_no):''):'')+(a.dms_po_no?' · DMS '+esc(a.dms_po_no):(!a.void_at?' · <span class="gdtag" style="background:#fde8e6;color:#b3261e">'+gT('DMS 单号未填','No. PO DMS belum diisi')+'</span>'+(wh&&st!=='closed'?' <a href="javascript:void(0)" onclick="gdArrDms('+a.id+')">'+gT('补填','Isi')+'</a>':''):''))+' · '+a.lines.reduce(function(s,x){return s+Number(x.qty)},0)+gT(' 件',' pcs')+(a.void_at?' · '+gT('撤销于 ','dibatalkan ')+esc(a.void_at)+' · '+esc(a.void_by||'')+(a.void_reason?' · '+esc(a.void_reason):''):'')+'</div>';}).join('')+'</div>';
- if((P.log||[]).length)h+=gdSec(gT('记录','Riwayat'))+'<div class="card">'+P.log.map(function(x){return '<div class="small" style="padding:5px 0;border-bottom:1px solid #f0f0f0"><span class="muted">'+esc(x.at)+' · '+esc(x.who)+'</span>　'+(x.kind==='qty'?esc(x.name||x.code)+'：'+gdN(x.q_from)+' → '+gdN(x.q_to)+(x.reason?'（'+esc(x.reason)+'）':''):esc(x.reason||''))+'</div>';}).join('')+'</div>';
+ if((P.log||[]).length)h+=gdSec(gT('记录','Riwayat'))+'<div class="card">'+P.log.map(function(x){return '<div class="small" style="padding:5px 0;border-bottom:1px solid #f0f0f0"><span class="muted">'+esc(x.at)+' · '+esc(sysWho(x.who))+'</span>　'+(x.kind==='qty'?esc(x.name||x.code)+'：'+gdN(x.q_from)+' → '+gdN(x.q_to)+(x.reason?'（'+esc(sysTr(x.reason))+'）':''):esc(sysTr(x.reason||'')))+'</div>';}).join('')+'</div>';
  return h;}
 // 满足率（待开发 #75，12/1）：已到 ÷ 订货数（仓库经理确认的数，没有取 Victory，再没有取系统建议）
 // 超过 110% 或没下单却到货 → 登记完马上标红；低于 80% → PO 完结后才标黄（分批到货时不误报）
@@ -2843,12 +2902,12 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
   document.body.appendChild(d);V={d:d,img:d.querySelector('img'),list:list,i:idx,s:1,x:0,y:0};show();
   var t0=null,pinch=null,last=0,moved=false;
   d.addEventListener('click',function(e){if(e.target.hasAttribute('data-x')||(e.target===d&&!moved))close();});
-  d.addEventListener('touchstart',function(e){moved=false;if(e.touches.length===2){pinch={d:dist(e),s:V.s};t0=null;}else if(e.touches.length===1){t0={x:e.touches[0].clientX,y:e.touches[0].clientY,ox:V.x,oy:V.y};var n=Date.now();if(n-last<280){V.s=V.s>1?1:2.5;V.x=0;V.y=0;apply();t0=null;}last=n;}},{passive:true});
-  d.addEventListener('touchmove',function(e){moved=true;if(pinch&&e.touches.length===2){V.s=Math.max(1,Math.min(6,pinch.s*dist(e)/pinch.d));apply();}else if(t0&&e.touches.length===1){var dx=e.touches[0].clientX-t0.x,dy=e.touches[0].clientY-t0.y;if(V.s>1){V.x=t0.ox+dx;V.y=t0.oy+dy;apply();}else{V.x=dx;apply();}}},{passive:true});
-  d.addEventListener('touchend',function(e){if(e.touches.length)return;if(pinch){pinch=null;if(V.s<=1.02){V.s=1;V.x=0;V.y=0;apply();}return;}
+  d.addEventListener('touchstart',function(e){if(!V)return;moved=false;if(e.touches.length===2){pinch={d:dist(e),s:V.s};t0=null;}else if(e.touches.length===1){t0={x:e.touches[0].clientX,y:e.touches[0].clientY,ox:V.x,oy:V.y};var n=Date.now();if(n-last<280){V.s=V.s>1?1:2.5;V.x=0;V.y=0;apply();t0=null;}last=n;}},{passive:true});
+  d.addEventListener('touchmove',function(e){if(!V)return;moved=true;if(pinch&&e.touches.length===2){V.s=Math.max(1,Math.min(6,pinch.s*dist(e)/pinch.d));apply();}else if(t0&&e.touches.length===1){var dx=e.touches[0].clientX-t0.x,dy=e.touches[0].clientY-t0.y;if(V.s>1){V.x=t0.ox+dx;V.y=t0.oy+dy;apply();}else{V.x=dx;apply();}}},{passive:true});
+  d.addEventListener('touchend',function(e){if(!V||e.touches.length)return;if(pinch){pinch=null;if(V.s<=1.02){V.s=1;V.x=0;V.y=0;apply();}return;}
    if(t0&&V.s===1){var dx=V.x;V.x=0;if(dx<-60&&V.i<V.list.length-1){V.i++;show();}else if(dx>60&&V.i>0){V.i--;show();}else apply();}t0=null;});
-  d.addEventListener('wheel',function(e){e.preventDefault();V.s=Math.max(1,Math.min(6,V.s*(e.deltaY<0?1.15:0.87)));if(V.s===1){V.x=0;V.y=0;}apply();},{passive:false});
-  var md=null;d.addEventListener('mousedown',function(e){if(e.target!==V.img)return;md={x:e.clientX,y:e.clientY,ox:V.x,oy:V.y};e.preventDefault();});
+  d.addEventListener('wheel',function(e){e.preventDefault();if(!V)return;V.s=Math.max(1,Math.min(6,V.s*(e.deltaY<0?1.15:0.87)));if(V.s===1){V.x=0;V.y=0;}apply();},{passive:false});
+  var md=null;d.addEventListener('mousedown',function(e){if(!V||e.target!==V.img)return;md={x:e.clientX,y:e.clientY,ox:V.x,oy:V.y};e.preventDefault();});
   window.addEventListener('mousemove',mm);window.addEventListener('mouseup',mu);
   function mm(e){if(!md||!V)return;moved=true;V.x=md.ox+e.clientX-md.x;V.y=md.oy+e.clientY-md.y;apply();}
   function mu(){if(md&&V&&V.s===1){var dx=V.x;V.x=0;V.y=0;if(dx<-60&&V.i<V.list.length-1){V.i++;show();}else if(dx>60&&V.i>0){V.i--;show();}else apply();}md=null;}
@@ -2857,7 +2916,7 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
  function key(e){if(!V)return;if(e.key==='Escape')close();if(e.key==='ArrowRight'&&V.i<V.list.length-1){V.i++;show();}if(e.key==='ArrowLeft'&&V.i>0){V.i--;show();}}
  function dist(e){var a=e.touches[0],b=e.touches[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;}
  function show(){V.s=1;V.x=0;V.y=0;V.img.src=V.list[V.i];apply();V.d.querySelector('[data-n]').textContent=V.list.length>1?(V.i+1)+' / '+V.list.length:'';}
- function apply(){V.img.style.transform='translate(-50%,-50%) translate('+V.x+'px,'+V.y+'px) scale('+V.s+')';}
+ function apply(){if(!V)return;V.img.style.transform='translate(-50%,-50%) translate('+V.x+'px,'+V.y+'px) scale('+V.s+')';}
  function close(){if(!V)return;V.off&&V.off();document.removeEventListener('keydown',key);V.d.remove();V=null;}
  window.pzOpen=function(list,idx){open(list,idx||0);};
  document.addEventListener('click',function(e){var el=e.target;if(!isPhoto(el)||V)return;var g=group(el);e.preventDefault();e.stopPropagation();open(g.map(function(x){return x.currentSrc||x.src;}),Math.max(0,g.indexOf(el)));},true);
@@ -3024,7 +3083,8 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
     live();
   }
   function liveBar() {
-    var c = cur, bar = c.el.querySelector('.bar');
+    var c = cur; if (!c || !c.el) return;   // #100：拍照层已关掉就不画
+    var bar = c.el.querySelector('.bar');
     bar.innerHTML = '<div class="side"><button class="hp">' + T('用手机相机', 'Pakai kamera HP') + '</button></div><button class="shut" aria-label="shoot"></button><div class="side r">' +
       (c.hasTorch ? '<button class="fl' + (c.torch ? ' on' : '') + '" aria-label="flash">⚡</button>' : '') + '</div>';
     bar.querySelector('.hp').onclick = function () { var inp = c.inp; close(); goNative(inp, 'button'); };
@@ -3049,7 +3109,7 @@ function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?'))
       c.hasTorch = c.facing !== 'user' && !!caps.torch; c.caps = caps;
       try { if ((caps.focusMode || []).indexOf('continuous') >= 0) c.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
       v.srcObject = st;
-      var go = function () { if (done) return; if (v.videoWidth > 0) { done = true; clearTimeout(timer); c.readyAt = Date.now(); v.style.aspectRatio = v.videoWidth < v.videoHeight ? '3/4' : '4/3'; var w = c.el.querySelector('.wait'); if (w) w.remove(); forget(); liveBar(); } };
+      var go = function () { if (done) return; if (cur !== c) { done = true; clearTimeout(timer); try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; } if (v.videoWidth > 0) { done = true; clearTimeout(timer); c.readyAt = Date.now(); v.style.aspectRatio = v.videoWidth < v.videoHeight ? '3/4' : '4/3'; var w = c.el.querySelector('.wait'); if (w) w.remove(); forget(); liveBar(); } };
       v.onloadedmetadata = function () { v.play().catch(function () {}); go(); };
       v.onplaying = go;
     }).catch(function (e) { clearTimeout(timer); fail((e && e.name) || 'ERROR'); });
