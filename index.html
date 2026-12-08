@@ -2851,12 +2851,13 @@ function gdMoveUI(){var G=S.gd,K=G.stk,M=G.mv,kind=G.mvKind||'move';
 function gdMvStore(sid){var G=S.gd;G.mvStore=sid;G.mvTo='';G.mv=null;render();gdCall('moves',[sid],function(m){G.mv=m;render();});}
 
 // ---------- 仓库订货：一张 PO 不分经销商；Victory 确认那天定下 PO 号；回传时才知道是哪家经销商（可以多家、多张发票）----------
-// 货品「下载满足率」（待开发 #78）：小框选月份（从哪月到哪月，默认本月）+ PO 号（仓库订货，12/8 由经销商改成 PO 号：全部 PO / 所选月份里的某一张，月份按确认日期）/ 区域（门店补货）→ 共用下载（先数行数再确认）
+// 货品「下载满足率」（待开发 #78）：小框选月份（从哪月到哪月，默认本月）+ PO 号（仓库订货，12/8 由经销商改成 PO 号：全部 PO / 所选月份里的某一张，月份按确认日期）
+//   / 轮次 + 门店（门店补货，12/8：全部轮次 / 某一轮，我能看到的全部门店 / 单店；原来的西区 / 东区去掉）→ 共用下载（先数行数再确认）
 function fillDlg(kind){var zh=L==='zh',G=S.gd||{},me=((G.data||{}).me||{}).r||{},ms=monList(today()).reverse(),cur=today().slice(0,7),X=(S.xlX||{})[kind]||{};
  var sel=function(id,opts,v){return '<select id="'+id+'" class="gdi" style="width:100%">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';};
  var mo=ms.map(function(m){return [m,m];});
  var third=kind==='fillPo'?'<label class="fl">PO</label>'+sel('fd_x',[['',zh?'全部 PO':'Semua PO']],'')
-  :'<label class="fl">'+(zh?'区域':'Wilayah')+'</label>'+sel('fd_x',[['all',zh?'我能看到的全部门店':'Semua toko saya'],['West',zh?'西区':'Barat'],['East',zh?'东区':'Timur']],X.region||'all');
+  :'<label class="fl">'+(zh?'轮次':'Putaran')+'</label>'+sel('fd_r',[['',zh?'全部轮次':'Semua putaran']],'')+'<label class="fl">'+(zh?'门店':'Toko')+'</label>'+sel('fd_x',[['',zh?'我能看到的全部门店':'Semua toko yang bisa saya lihat']],'');
  var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px';
  m.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:0"><b>'+(kind==='fillPo'?(zh?'下载满足率 · 仓库订货':'Unduh fill rate · Order gudang'):(zh?'下载满足率 · 门店补货':'Unduh fill rate · Replenishment toko'))+'</b>'
   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div><label class="fl">'+(zh?'从':'Dari')+'</label>'+sel('fd_a',mo,X.from||cur)+'</div><div><label class="fl">'+(zh?'到':'Sampai')+'</label>'+sel('fd_b',mo,X.to||cur)+'</div></div>'+third
@@ -2867,8 +2868,16 @@ function fillDlg(kind){var zh=L==='zh',G=S.gd||{},me=((G.data||{}).me||{}).r||{}
    x.innerHTML='<option value="">'+(zh?'全部 PO':'Semua PO')+'</option>';x.disabled=true;
    gdCall('poNos',[a,b],function(r){if(!document.body.contains(x))return;x.innerHTML='<option value="">'+(zh?'全部 PO':'Semua PO')+'</option>'+(r||[]).map(function(p){return '<option value="'+esc(p.no)+'"'+(p.no===keep?' selected':'')+'>'+esc(p.no)+' · '+(zh?'确认于 ':'konfirmasi ')+esc(p.d)+'</option>';}).join('');x.disabled=false;},function(){x.disabled=false;});};
   document.getElementById('fd_a').onchange=poLoad;document.getElementById('fd_b').onchange=poLoad;poLoad();}
+ else{var wR=X.round||'',wS=X.store||'',all0='<option value="">'+(zh?'我能看到的全部门店':'Semua toko yang bisa saya lihat')+'</option>',rAll='<option value="">'+(zh?'全部轮次':'Semua putaran')+'</option>',
+   rs=document.getElementById('fd_r'),xs=document.getElementById('fd_x'),
+   stLoad=function(keepR){var a=document.getElementById('fd_a').value,b=document.getElementById('fd_b').value,kr=keepR?(rs.value||wR):'',ks=xs.value||wS;wR='';wS='';rs.disabled=true;xs.disabled=true;
+    gdCall('fillOpts',[a,b,kr?Number(kr):0],function(r){if(!document.body.contains(xs))return;r=r||{};
+     rs.innerHTML=rAll+(r.rounds||[]).map(function(x){return '<option value="'+x.id+'"'+(String(x.id)===String(kr)?' selected':'')+'>'+(zh?'第 '+x.id+' 轮 · ':'Putaran '+x.id+' · ')+esc(x.d)+'</option>';}).join('');
+     xs.innerHTML=all0+(r.stores||[]).map(function(o){return '<option value="'+esc(o.store_id)+'"'+(o.store_id===ks?' selected':'')+'>'+esc(o.store_name)+' · '+esc(o.store_id)+'</option>';}).join('');
+     rs.disabled=false;xs.disabled=false;},function(){rs.disabled=false;xs.disabled=false;});};
+  document.getElementById('fd_a').onchange=function(){stLoad(false);};document.getElementById('fd_b').onchange=function(){stLoad(false);};rs.onchange=function(){stLoad(true);};stLoad(true);}
  document.getElementById('fd_ok').onclick=function(){var a=document.getElementById('fd_a').value,b=document.getElementById('fd_b').value,x=document.getElementById('fd_x').value;if(a>b){var t=a;a=b;b=t;}
-  S.xlX=S.xlX||{};S.xlX[kind]=kind==='fillPo'?{from:a,to:b,po:x}:{from:a,to:b,region:x==='all'?'':x};close();xlAsk(kind,b);};}
+  S.xlX=S.xlX||{};S.xlX[kind]=kind==='fillPo'?{from:a,to:b,po:x}:{from:a,to:b,round:document.getElementById('fd_r').value,store:x,region:''};close();xlAsk(kind,b);};}
 function gdPoListUI(){var G=S.gd,D=G.data,ps=D.pos||[],me=D.me.r,money=me.po||me.admin;
  if(!(me.po||me.admin||me.wh))return '<div class="card">'+gT('你没有「仓库订货」的权限。','Tidak ada akses order gudang.')+'</div>';
  var nodes=GD_PO.slice(0,7).map(function(s){return {t:L==='zh'?s[1]:s[2],k:s[0],n:ps.filter(function(p){return p.stage===s[0]}).length,click:"S.gd.pst=(S.gd.pst==='"+s[0]+"'?null:'"+s[0]+"');render()"};});
