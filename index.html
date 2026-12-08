@@ -362,7 +362,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER='20261208172521';
+var APP_VER='20261208173134';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 // 同一页里点按钮后重画：保持页面和框内的滚动位置不动（换页才回顶部）
@@ -1990,6 +1990,7 @@ function fApSt(x,d){var zh=L==='zh';
  if(x.kind==='petty_writeoff')return '<span class="ftag k">'+fzh('不经银行','Tidak lewat bank')+'</span>';
  if(x.kind==='petty_repayment'&&x.mark==='repay_mismatch')return '<span class="ftag k">'+fzh('已作废（金额不符）','Dibatalkan (jumlah tidak sesuai)')+'</span>'+(d&&d.canMark?' <span class="fdl" style="padding:2px 8px" onclick="fUnmark(\''+esc(x.k)+'\')">'+fzh('撤销','Batal')+'</span>':'');
  if(x.kind==='petty_repayment'&&x.era!=='manual'&&x.linked>0&&x.amount-x.linked>1)return '<span class="ftag o">'+fzh('还差 ','Kurang ')+rp(x.amount-x.linked)+'</span>';
+ if(x.bank_d&&x.kind!=='petty_repayment'&&x.over>1)return '✓ '+fzh('银行付款 ','Dibayar ')+fD(x.bank_d)+' <span class="ftag o">'+fzh('多付 ','Lebih bayar ')+rp(x.over)+'</span>';
  if(x.bank_d&&x.kind!=='petty_repayment'&&x.paid>1&&x.amount-x.paid>1)return '<span class="ftag o">'+fzh('已付 ','Dibayar ')+rp(x.paid)+' · '+fzh('还差 ','kurang ')+rp(x.amount-x.paid)+'</span>';
  if(x.bank_d)return '✓ '+(x.kind==='petty_repayment'?fzh('银行进账 ','Masuk bank '):fzh('银行付款 ','Dibayar '))+fD(x.bank_d);
  if(x.kind==='petty_repayment')return x.repay_type==='salary'?'<span class="ftag k">'+fzh('工资扣回','Potong gaji')+'</span>':'<span class="ftag o">'+fzh('待对账','Belum dicocokkan')+'</span>'+(d&&d.canMark&&x.era!=='manual'?' <span class="fdl" style="padding:2px 8px;white-space:nowrap" onclick="fRepayBad(\''+esc(x.k)+'\')">'+fzh('金额不符','Jumlah tidak sesuai')+'</span>':'');
