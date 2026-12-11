@@ -1128,10 +1128,10 @@ function scHome(){var d=loadDraft(),zh=L==='zh',h=profileCard(),pc=(S.boot&&S.bo
 function rp(n){n=Math.round(Number(n)||0);return (n<0?'-':'')+'Rp '+Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function finKey(){return 'lk_fin_'+String((S.user||{}).nick||'').toLowerCase();}
 
-// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 642）----------
+// ---------- 报修与反馈 + LK School（2026-11-21，决策记录 D643）----------
 // 报修与反馈：提交（报修 / 反馈 / 违规举报 + 我的记录）· 待处理（有处理权限才显示：报修 / 反馈 / 举报，举报只有指定的人看得到）
 // LK School：学习看板 / 发布与审核 / 我的学习，按权限显示（权限在 LK Hub 数据表 Settings）
-// 照片满 12 个月按规定删除后（决策记录 646），原来的位置显示说明，不显示破图
+// 照片满 12 个月按规定删除后（决策记录 D647），原来的位置显示说明，不显示破图
 document.addEventListener('error', function (e) { var el = e.target; if (!el || el.tagName !== 'IMG' || el.dataset.gone) return; var s = el.getAttribute('src') || ''; if (s.indexOf('/storage/v1/') < 0 && s !== '') return; el.dataset.gone = 1; var d = document.createElement('div'); var zh = (typeof L !== 'undefined' ? L : 'id') === 'zh'; d.textContent = zh ? '照片已按规定删除（超过 12 个月）或暂时打不开' : 'Foto sudah dihapus sesuai aturan (lebih dari 12 bulan) atau belum bisa dibuka'; d.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;background:#f3f3f1;color:#6b6b6b;font-size:11px;line-height:1.3;padding:6px;border-radius:8px;box-sizing:border-box;width:' + (el.width || 96) + 'px;min-height:' + (el.height || 64) + 'px'; el.replaceWith(d); }, true);
 var SC_MAX_MB=200;// 资料文件上限 200MB（Supabase 项目整体上限和存储桶 school 都已设 200MB，2026-11-21）
 // 重置记录的说明在后台存的是中文；印尼语界面翻成印尼语（2026-11-26）
@@ -2516,7 +2516,7 @@ function exNpSave(){exNpKeep();var N=S.ex.np;if(!String(N.name||'').trim())retur
  S.ex.busy=1;render();exCall('newPoint',[{name:N.name,region:N.region||'West',city:N.city,store_type:N.store_type,address:N.address,area:N.area,floor:N.floor,quote:N.quote,years:N.years,sublease_ok:N.sublease_ok,contact:N.contact,note:N.note,lat:N.lat,lng:N.lng,photos:N.photos.map(function(p){return {label:p.label,b64:p.b64};})}],
   function(r){S.ex.busy=0;S.ex.np=null;S.ex.form=null;S.ex.grp='project';S.ex.tab='pool';toast(exT('已存入点位池 ','Tersimpan ')+r.code);exOpen(r.id);});}
 </script><script>
-// ================= 货品（决策记录 624–637，2026-11-21）=================
+// ================= 货品（决策记录 D625–D638，2026-11-21）=================
 // 四个入口：门店补货（6 节点流程）· 当前库存 · 调拨与退仓 · 仓库订货（7 节点流程）；后台接口 lk-goods
 // 排版：每页上面一行工具栏（门店 / 视图 / 品类 / 品牌 / 搜索），下面一张明细表；表头往下滚时固定在顶部
 function gT(zh,id){return L==='zh'?zh:id;}
