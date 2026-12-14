@@ -387,7 +387,7 @@ var SPOT_KEY='';
 function deskTabs2(k){var zh=L==='zh',T=[],tab=function(lbl,on,click,off){return '<div class="dtab'+(on?' on':'')+(off?' dsoon':'')+'" onclick="'+(off?'toast(\''+(zh?'即将上线':'Segera hadir')+'\')':click)+'">'+lbl+'</div>';};
  if(k==='ops'&&opsCctvOnly())T=[tab('CCTV',1,'render()')];
  else if(k==='ops'){var o=[1,2,4,5].indexOf(S.opT)>=0?S.opT:0;T=[tab(zh?'今日':'Hari ini',o===0,'S.opT=0;S.sdP=null;render()'),tab(zh?'汇总':'Ringkasan',o===4,'S.opT=4;S.sdP=null;render()'),tab(zh?'任务':'Tugas',o===1,'S.opT=1;S.sdP=null;S.tkO=null;S.tkN=null;render()'),tab(zh?'积分':'Poin',o===2,'S.opT=2;S.sdP=null;render()'),tab(zh?'店员销售':'Penjualan staf',0,'',1),tab('CCTV',o===5,'S.opT=5;S.sdP=null;render()')];}
- else if(k==='hr'){var h=S.sdT||0,no=sdmNoAdj();T=(zh?['门店人员','门店班次','考勤','积分校正']:['Tim Toko','Shift Toko','Absensi','Koreksi Poin']).map(function(n,i){return (i>=3&&no)?'':tab(n,h===i,'S.sdT='+i+';S.sdP=null;render()',0);}).concat(S.acOk?[tab(zh?'账号':'Akun',h===5,'S.sdT=5;S.sdP=null;render()',0)]:[]);}
+ else if(k==='hr'){var h=S.sdT||0,no=sdmNoAdj();T=(zh?['门店人员','门店班次','考勤','积分校正']:['Tim Toko','Shift Toko','Absensi','Koreksi Poin']).map(function(n,i){return (i>=3&&no)?'':tab(n,h===i,'S.sdT='+i+';S.sdP=null;render()',0);}).concat(S.acOk||(h===5&&S.acOk===null)?[tab(zh?'账号':'Akun',h===5,'S.sdT=5;S.sdP=null;render()',0)]:[]);}
  return T.join('');}
 function opsDesk(list,isT,dd){var zh=L==='zh',X=S.opX=S.opX||{};
  var col=function(l){return l==='red'?'#d93025':l==='yellow'?'#f0a500':'#1e8e3e';};
@@ -897,11 +897,11 @@ function sdLinks(l,regs){var zh=L==='zh';return (regs||[]).map(function(r){retur
 function scHr(){var zh=L==='zh',tab=S.sdT||0,h='<h2 style="margin:4px 0 10px">'+(zh?'人事':'SDM')+'</h2>';
  if(S.sdP)return sdPerson();
  if(S.sdT===4)S.sdT=tab=3;var tabs=zh?['门店人员','门店班次','考勤','积分校正']:['Tim Toko','Shift Toko','Absensi','Koreksi Poin'];
- acInit();if(tab===5&&!S.acOk)S.sdT=tab=0;
- if(!S._desk)h+='<div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px;margin-bottom:12px">'+tabs.concat(S.acOk?[zh?'账号':'Akun']:[]).map(function(n,j){var k=j>=4?5:j,off=k===3&&sdmNoAdj();return '<button onclick="S.sdT='+k+';render();window.scrollTo(0,0)" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:'+(k===tab?'700;background:#fff;color:'+(off?'#aaa':'#111'):'500;background:transparent;color:'+(off?'#bbb':'#666'))+'">'+n+'</button>';}).join('')+'</div>';
+ acInit();if(tab===5&&S.acOk===0)S.sdT=tab=0;var acWait=tab===5&&!S.acOk;   // 12/14：账号权限还在查（刷新停在「账号」时）先显示加载中，查完再定；确定没权限才回第 0 页（原来一律改回 0、不再切回来）
+ if(!S._desk)h+='<div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px;margin-bottom:12px">'+tabs.concat(S.acOk||acWait?[zh?'账号':'Akun']:[]).map(function(n,j){var k=j>=4?5:j,off=k===3&&sdmNoAdj();return '<button onclick="S.sdT='+k+';render();window.scrollTo(0,0)" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:'+(k===tab?'700;background:#fff;color:'+(off?'#aaa':'#111'):'500;background:transparent;color:'+(off?'#bbb':'#666'))+'">'+n+'</button>';}).join('')+'</div>';
  if(S.sdErr){S.sdErr=0;h+='<div class="card" style="background:#fdecea">'+(zh?'读取失败，请稍后再试':'Gagal memuat, coba lagi nanti')+'</div>';}
  var ld='<div class="card">'+t('loading')+'</div>';
- if(tab===5)return h+acView();
+ if(tab===5)return h+(acWait?ld:acView());
  if(tab===0){var d=(S.sd||{}).people;if(!d){sdmLoad('people','people');return h+ld;}
   var list=sdFilter(d.list),no=list.filter(function(x){return !x.stores.length;}),by={};
   list.forEach(function(p){p.stores.forEach(function(s){(by[s.name]=by[s.name]||[]).push(p);});});
@@ -1210,7 +1210,7 @@ var SC_MAX_MB=200;// 资料文件上限 200MB（Supabase 项目整体上限和�
 function acSum(t){t=String(t||'');if(L==='zh')return t;return t.replace('生成临时密码：','Buat password sementara: ').replace('重置为初始密码：','Reset ke password awal: ').replace('（本人要求）',' (permintaan sendiri)').replace(/（/g,' (').replace(/）/g,')');}
 // 人事 › 账号（2026-11-21，Victory 定）：帮人生成临时密码。后台 lk-account；谁能用看 LK Hub 数据表 Settings 的 pw_reset（目前只有 Victory），不写死名字
 var AC_API='account';   // 12-09 #53：只当标记用，xCall 一律走 HUB_API（旧 lk-account 已删）
-function acInit(){if(S.acOk!==undefined||!S.token)return;S.acOk=null;xCall(AC_API,'boot',[],function(){S.acOk=1;if(S.mod==='hr')render();},function(){S.acOk=0;});}
+function acInit(){if(S.acOk!==undefined||!S.token)return;S.acOk=null;xCall(AC_API,'boot',[],function(){S.acOk=1;if(S.mod==='hr')render();},function(){S.acOk=0;if(S.mod==='hr'&&S.sdT===5)render();});}
 function acSearch(){var q=(document.getElementById('acq')||{}).value||'';S.acQ=q;if(q.trim().length<2)return toast(zi('至少输入 2 个字','Minimal 2 huruf'));S.acRows=null;S.acRes=null;render();xCall(AC_API,'search',[q],function(r){S.acRows=r.rows;render();},function(e){S.acRows=[];toast(zi('搜索失败，请再试一次','Gagal mencari, coba lagi'));render();});}
 function acReset(i){var p=(S.acRows||[])[i];if(!p)return;var zh=L==='zh';
  ask(zh?'给 '+p.name+'（'+p.nick+'）生成一个临时密码？\n他原来的密码会作废，所有已登录的手机和电脑都会被退出。':'Buat password sementara untuk '+p.name+' ('+p.nick+')?\nPassword lama tidak berlaku dan semua perangkat akan keluar.',function(){busyOn('…');
