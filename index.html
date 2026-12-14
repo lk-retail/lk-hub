@@ -666,7 +666,7 @@ function opsSumV(ld){var zh=L==='zh',td=String((S.boot&&S.boot.serverTime)||'').
  var n=crDays(f,to),a={from:f,to:to,region:rg,city:ct,type:ty};S.xlX=S.xlX||{};S.xlX.ops=a;
  var k='opsSum_'+[f,to,rg,ct,ty].join('_'),d=(S.sd||{})[k],meta=(d&&d.meta)||S.osMeta||{regions:[],cities:{},types:[]};if(d&&d.meta)S.osMeta=d.meta;
  var sel=function(v,opts,on){return '<select onchange="'+on+'" style="width:auto;margin:0;padding:6px 10px;border-radius:999px;font-size:13px;background:#fff">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';};
- var rgN=function(x){return x==='West'?(zh?'西区':'Barat'):x==='East'?(zh?'东区':'Timur'):x;},cities=rg?(meta.cities[rg]||[]):[].concat.apply([],Object.keys(meta.cities).map(function(x){return meta.cities[x];}));
+ var rgN=rgn,cities=rg?(meta.cities[rg]||[]):[].concat.apply([],Object.keys(meta.cities).map(function(x){return meta.cities[x];}));
  var bar='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'+dateBox(f,to,"S.osF=this.value;render()","S.osT=this.value;render()")
   +(meta.regions.length>1?sel(rg,[['',zh?'全部区域':'Semua wilayah']].concat(meta.regions.map(function(x){return [x,rgN(x)];})),"S.osR=this.value;S.osC='';render()"):'')
   +(cities.length>1?sel(ct,[['',zh?'全部城市':'Semua kota']].concat(cities.map(function(x){return [x,x];})),"S.osC=this.value;render()"):'')
@@ -979,8 +979,7 @@ function sdcSave(){try{var o={};SDC_KEEP.forEach(function(k){if(S.sd&&S.sd[k])o[
 function sdmPre(){if(!sdmTk())return;sdmLoad('people','people');sdmLoad('shifts','shifts');sdmLoad('attM_','attMonth',{ym:''});if(!sdmNoAdj())sdmLoad('adj','adjList');}
 function sdmLoad(k,op,a){sdcHyd();S.sd=S.sd||{};S.sdFresh=S.sdFresh||{};if(S.sd['_'+k]||(S.sd[k]&&S.sdFresh[k]))return;S.sd['_'+k]=1;sdmCall(op,a,function(r){S.sd[k]=r;S.sdFresh[k]=1;delete S.sd['_'+k];if(SDC_KEEP.indexOf(k)>=0)sdcSave();if(S.mod==='hr'||S.mod==='ops'||S.mod==='ntc'||((k==='ntc'||k==='fb'||k==='opsT_')&&!S.mod&&!S.v))render();});}
 function sdmBadge(){var s=(S.sd||{}).sum;return s&&s.n?'<span style="position:absolute;top:8px;right:10px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#d93025;color:#fff;font-size:12px;font-weight:700;line-height:20px">'+s.n+'</span>':'';}
-var SD_REG={West:['西区','Barat'],East:['东区','Timur']};
-function sdReg(r){var x=SD_REG[r];return x?(L==='zh'?x[0]:x[1]):r;}
+function sdReg(r){return rgn(r);}
 function sdShiftLbl(s){var zh=L==='zh',n={F:zh?'全天':'Full',M:zh?'早班':'Pagi',E:zh?'晚班':'Malam'}[s.code]||s.code;return n+' '+s.start+'–'+s.end;}
 function sdFilter(list,key){var f=S.sdR||'';return f?list.filter(function(x){return x[key||'region']===f;}):list;}
 function sdRegBar(regs){if(!regs||regs.length<2)return '';var zh=L==='zh',cur=S.sdR||'';return '<div style="display:flex;gap:6px;margin:0 0 10px">'+[['',zh?'全部':'Semua']].concat(regs.map(function(r){return [r,sdReg(r)];})).map(function(x){var on=cur===x[0];return '<button onclick="S.sdR=\''+x[0]+'\';render()" style="border:1px solid '+(on?'#111;background:#111;color:#FDCD17':'#ddd;background:#fff;color:#111')+';border-radius:999px;padding:6px 14px;font-size:13px">'+x[1]+'</button>';}).join('')+'</div>';}
@@ -1153,7 +1152,7 @@ function tkNewV(){var N=S.tkN,R=N.st,back='<div><span class="back" onclick="S.tk
  if(!R)return back+'<div class="card">'+t('loading')+'</div>';
  var td=String((S.boot&&S.boot.serverTime)||'').slice(0,10),inp='style="width:100%;margin:4px 0 0"';
  var tg=[['all',tkZ('全部门店','Semua toko')]].concat(R.regions.length>1?[['West',tkZ('西区','Barat')],['East',tkZ('东区','Timur')]]:[]).concat([['pick',tkZ('勾选门店','Pilih toko')]]);
- if(R.regions.length===1)tg[0]=[R.regions[0],R.regions[0]==='West'?tkZ('西区全部门店','Semua toko Barat'):tkZ('东区全部门店','Semua toko Timur')];
+ if(R.regions.length===1)tg[0]=[R.regions[0],tkZ(rgn(R.regions[0])+'全部门店','Semua toko '+rgn(R.regions[0]))];
  var cnt=N.target==='pick'?Object.keys(N.pick).filter(function(k){return N.pick[k];}).length:R.stores.filter(function(s){return N.target==='all'||s.region===N.target;}).length;
  var h=back+'<div class="card"><label class="small muted">'+tkZ('标题（门店看到的，建议印尼文）','Judul (dilihat toko)')+'</label><input '+inp+' maxlength="120" value="'+esc(N.title)+'" oninput="tkNv(\'title\',this.value)">'
   +'<label class="small muted" style="display:block;margin-top:10px">'+tkZ('说明（印尼文，可附英文）','Penjelasan (Bahasa Indonesia, boleh + English)')+'</label><textarea '+inp+' rows="4" maxlength="3000" oninput="tkNv(\'body\',this.value)">'+esc(N.body)+'</textarea>'
@@ -1669,7 +1668,7 @@ function slStore(R,rows){var zh=L==='zh',cur=R.m==='cur',A=0,T=0,AA=0,PA=0,G=0,t
  var L7=0;rows.forEach(function(w){if(w.o.t>0&&cur)L7+=w.o.l7||0;});
  var h='<div class="card">'+slHero(A,T,proj,need,L7,R);
  h+='<div class="sl-kpis">'+slKpi(zh?'累计销售':'Total penjualan',jt(AA))+slKpi(cur?(zh?'同期增长':'Pertumbuhan'):(zh?'比上月':'vs bulan lalu'),sgn(mom),grCol(mom))+slKpi(zh?'GrabMart 占比':'Porsi GrabMart',pc1(AA>0?G/AA:null))+'</div>';
- var bb=slBench(R).filter(function(x){return x.t>0;});if(bb.length){var rn=function(r){return r==='West'?(zh?'西区':'Barat'):(zh?'东区':'Timur');};
+ var bb=slBench(R).filter(function(x){return x.t>0;});if(bb.length){var rn=rgn;
   h+='<div class="sl-reg"><div class="t">'+(bb.length>1?(zh?'各大区整体':'Per wilayah'):(zh?'所在大区整体（对比用）':'Wilayahmu secara keseluruhan'))+' · '+(cur?(zh?'已完成目标':'pencapaian target'):(zh?'月达成':'pencapaian'))+(S.slTy?' · '+(S.slTy==='LK'?'LK VAPE':'RS / RVS'):'')+'</div><div class="g">'+bb.map(function(x){var v=cur?x.a/R.e*R.dim/x.t:x.a/x.t,c=achCol(v);return '<div><div class="r1"><span>'+rn(x.r)+'</span><b style="color:'+c+'">'+pc1(x.a/x.t)+'</b></div>'+slBar(x.a/x.t,c,cur?R.e/R.dim:null,1)+(cur?'<div style="margin-top:5px">'+slGap(x.a,x.t,R,0)+'</div>':'')+'</div>';}).join('')+'</div></div>';}
  var cols=['#b3261e','#e0a100','#3fa35b','#1d6b3a'],lb=['<85%','85–100%','100–120%','≥120%'],n=tier[0]+tier[1]+tier[2]+tier[3];
  if(n)h+='<div class="sl-reg" style="padding-bottom:0"><div class="t" style="margin:0">'+(zh?'门店分布 · 按'+(cur?'预计月达成':'月达成'):'Sebaran toko · '+(cur?'proyeksi':'pencapaian'))+'</div></div><div class="sl-dist" style="margin-top:8px">'+tier.map(function(c,i){return c?'<i style="flex:'+c+';background:'+cols[i]+'"></i>':'';}).join('')+'</div><div class="sl-leg">'+tier.map(function(c,i){return '<span style="--c:'+cols[i]+'">'+lb[i]+' <b>'+c+'</b>'+(zh?' 家':'')+'</span>';}).join('')+(nt?'<span style="--c:#ccc">'+(zh?'无目标 ':'Tanpa target ')+'<b>'+nt+'</b></span>':'')+'</div>';
@@ -2509,7 +2508,7 @@ function exLoad(){S.ex.loading=1;exCall('boot',[],function(r){S.ex.loading=0;S.e
 function exOpen(id){S.ex.cur=id;S.ex.d=null;S.ex.form=null;S.ex.busy=0;exCall('get',[id],function(r){if(S.ex.cur===id){S.ex.d=r;render();}});render();window.scrollTo(0,0);}
 function exBack(){if(S.ex.form&&S.ex.form!=='newPoint'){S.ex.form=null;render();return;}S.ex.cur=null;S.ex.d=null;S.ex.form=null;exLoad();render();window.scrollTo(0,0);}
 function exSet(k,v){S.ex[k]=v;if(k==='grp')S.ex.tab=v==='project'?'pool':'open';render();}
-function exReg(r){return r==='East'?exT('东区','Timur'):exT('西区','Barat');}
+function exReg(r){return rgn(r);}
 function exFmtJt(n){if(n===null||n===undefined||n==='')return '';n=Number(n);if(!isFinite(n))return '';return n>=10?Math.round(n).toLocaleString('en-US')+'jt':n>=1?n.toFixed(1)+'jt':n.toFixed(2)+'jt';}
 
 function scExp(){var zh=L==='zh',E=S.ex||(exInit(),S.ex);
@@ -2698,7 +2697,7 @@ function gdErr(e){var m=String(e||''),G=S.gd||{};G.busy=0;
 function gdN(n){n=Number(n)||0;return Math.round(n).toLocaleString('en-US');}
 function gdJt(n){n=Number(n)||0;var j=n/1e6;return j>=10?Math.round(j).toLocaleString('en-US')+'jt':j>=1?j.toFixed(1)+'jt':j.toFixed(2)+'jt';}
 function gdD(n){return n===null||n===undefined||n===''?'—':Math.round(Number(n))+gT(' 天',' h');}
-function gdReg(r){return r==='East'?gT('东区','Timur'):gT('西区','Barat');}
+function gdReg(r){return rgn(r);}
 function gdMD(d){d=new Date(d);return (d.getMonth()+1)+'/'+d.getDate()+(L==='zh'?'（周'+'日一二三四五六'.charAt(d.getDay())+'）':' ('+['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]+')');}
 var GD_STAGE={open:['分配中 · 可调整','Alokasi · bisa diubah'],locked:['已锁定 · 等仓库确认','Terkunci · tunggu gudang'],confirmed:['仓库已确认 · 待发出','Gudang OK · siap kirim'],shipped:['已发出 · 待门店收货','Dikirim · tunggu toko'],rejected:['门店拒收 · 待仓库处理','Toko tolak · gudang cek'],redo:['拒收处理中 · 待填新 DMS 单','Proses tolak · isi DMS baru'],returned:['拒收已处理 · 待门店确认','Sudah diproses · tunggu toko'],received:['门店已收货','Diterima toko']};
 // 阶段颜色（待开发第 14 行①）：要人处理的黄 / 拒收红 / 在路上蓝 / 完成绿 / 其他灰
