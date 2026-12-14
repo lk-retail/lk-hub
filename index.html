@@ -386,7 +386,7 @@ var SPOT_KEY='';
 // ---- 电脑版补充（2026-11-20 下午）：门店运营 / 人事副标题、门店运营今日表格、门店销售表格、店员反馈汇总 ----
 function deskTabs2(k){var zh=L==='zh',T=[],tab=function(lbl,on,click,off){return '<div class="dtab'+(on?' on':'')+(off?' dsoon':'')+'" onclick="'+(off?'toast(\''+(zh?'即将上线':'Segera hadir')+'\')':click)+'">'+lbl+'</div>';};
  if(k==='ops'&&opsCctvOnly())T=[tab('CCTV',1,'render()')];
- else if(k==='ops'){var o=[2,4,5].indexOf(S.opT)>=0?S.opT:0;T=[tab(zh?'今日':'Hari ini',o===0,'S.opT=0;S.sdP=null;render()'),tab(zh?'汇总':'Ringkasan',o===4,'S.opT=4;S.sdP=null;render()'),tab(zh?'任务':'Tugas',0,'',1),tab(zh?'积分':'Poin',o===2,'S.opT=2;S.sdP=null;render()'),tab(zh?'店员销售':'Penjualan staf',0,'',1),tab('CCTV',o===5,'S.opT=5;S.sdP=null;render()')];}
+ else if(k==='ops'){var o=[1,2,4,5].indexOf(S.opT)>=0?S.opT:0;T=[tab(zh?'今日':'Hari ini',o===0,'S.opT=0;S.sdP=null;render()'),tab(zh?'汇总':'Ringkasan',o===4,'S.opT=4;S.sdP=null;render()'),tab(zh?'任务':'Tugas',o===1,'S.opT=1;S.sdP=null;S.tkO=null;S.tkN=null;render()'),tab(zh?'积分':'Poin',o===2,'S.opT=2;S.sdP=null;render()'),tab(zh?'店员销售':'Penjualan staf',0,'',1),tab('CCTV',o===5,'S.opT=5;S.sdP=null;render()')];}
  else if(k==='hr'){var h=S.sdT||0,no=sdmNoAdj();T=(zh?['门店人员','门店班次','考勤','积分校正']:['Tim Toko','Shift Toko','Absensi','Koreksi Poin']).map(function(n,i){return (i>=3&&no)?'':tab(n,h===i,'S.sdT='+i+';S.sdP=null;render()',0);}).concat(S.acOk?[tab(zh?'账号':'Akun',h===5,'S.sdT=5;S.sdP=null;render()',0)]:[]);}
  return T.join('');}
 function opsDesk(list,isT,dd){var zh=L==='zh',X=S.opX=S.opX||{};
@@ -660,10 +660,21 @@ function homeCards(K){var zh=L==='zh',D=((S.boot&&S.boot.home)||{}).dash,c=[],da
   c.push([(zh?'待整改':'Perbaikan terbuka'),D.iss.open,(zh?'其中超期 ':'lewat batas ')+D.iss.over,dash,D.iss.over?'#b3261e':'']);}
  return c;}
 function alRows(al){return al.map(function(x){return '<div'+(x[3]?' onclick="'+x[3]+'"':'')+' style="display:flex;gap:10px;padding:10px 0;border-top:1px solid #eee;font-size:14px;align-items:flex-start'+(x[3]?';cursor:pointer':'')+'"><span style="width:10px;height:10px;border-radius:5px;background:'+x[0]+';margin-top:5px;flex:none"></span><span style="flex:1"><span>'+x[1]+'</span>'+(x[2]?'<div class="small muted">'+x[2]+'</div>':'')+'</span>'+(x[3]?'<span style="color:#bbb">›</span>':'')+'</div>';}).join('');}
+// #138（12/15）：工作台顶部一行，自己拉数的同步情况（POS 销售 / 门店库存 / 仓库库存，读 job_runs）；哪样没拉到变红写原因和页面现在是哪天的数；
+// POS 销售最近任何一天超过 2,000 行加黄色提示（提前安排分段拉数，#139）。所有人都看，不另外推送。
+function syncLine(){var Y=S.boot&&S.boot.sync;if(!Y||!Y.today)return '';var zh=L==='zh',MO=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+ var dd=function(d){if(!d)return zh?'没有数据':'tidak ada data';d=String(d).slice(0,10);if(d===Y.today)return zh?'今天':'hari ini';return zh?(+d.slice(5,7))+' 月 '+(+d.slice(8,10))+' 日':(+d.slice(8,10))+' '+MO[+d.slice(5,7)-1];};
+ var P=Y.pull_pos||{},T=Y.pull_stock||{},M=Y.pull_dms||{},bad=[],tm=function(x,d){return x.st==='ok'&&x.at?dd(d)+' '+x.at:dd(d);};
+ var why=function(x){return x.why==='NOT_RUN'?(zh?'今天还没跑':'belum jalan hari ini'):esc(String(x.why||'').slice(0,160));};
+ [[P,zh?'POS 销售':'Penjualan POS',zh?'到 '+dd(Y.posDay)+' 全天':'s/d '+dd(Y.posDay)],[T,zh?'门店库存':'Stok toko',dd(Y.stockDay)],[M,zh?'仓库库存':'Stok gudang',dd(Y.dmsDay)]].forEach(function(x){
+  if(x[0].st==='fail')bad.push('<div style="color:#b3261e;margin-top:4px"><b>'+x[1]+(zh?' 今天没拉到':' hari ini gagal diambil')+'</b>：'+why(x[0])+(zh?'；页面现在是 ':'; halaman memakai data ')+x[2]+(zh?' 的数':'')+'</div>');});
+ var ok=zh?'数据已更新：POS 销售到 '+dd(Y.posDay)+' 全天；门店库存为'+tm(T,Y.stockDay)+'、仓库库存为'+tm(M,Y.dmsDay)+' 的数':'Data terbaru: penjualan POS s/d '+dd(Y.posDay)+' (sehari penuh); stok toko per '+tm(T,Y.stockDay)+', stok gudang per '+tm(M,Y.dmsDay);
+ var warn=Y.posMax&&Y.posMax.n>2000?'<div style="color:#8a6100;margin-top:4px;background:#fff8d6;border-radius:6px;padding:3px 6px">'+(zh?'POS 销售单日已到 '+Y.posMax.n.toLocaleString('en-US')+' 行（'+dd(Y.posMax.day)+'），接近上限，需要安排分段拉数':'Penjualan POS sudah '+Y.posMax.n.toLocaleString('en-US')+' baris per hari ('+dd(Y.posMax.day)+'), mendekati batas, perlu dijadwalkan pengambilan bertahap')+'</div>':'';
+ return '<div class="card" style="padding:8px 14px;font-size:13px;color:#555'+(bad.length?';border:1px solid #f1b5b0;background:#fdf3f2':'')+'">'+(bad.length?bad.join(''):ok)+warn+'</div>';}
 function deskHome(){var zh=L==='zh',H=(S.boot&&S.boot.home)||{},u=S.user||{},m=(S.boot&&S.boot.me)||{},nm=titleCase(m.fullName||u.fullName||u.nick||''),D=H.dash;
  if(sdmTk())sdmLoad('ntc','notices');deskSalesLoad();
  var h='<div class="dhead pb"><div class="dtitle" style="margin-bottom:2px">'+(zh?'首页':'Beranda')+'</div><div class="small muted">'+esc(greet())+(zh?'，':', ')+esc(nm)+' · '+esc(deptLine())+'</div></div>';
- h+=nBar();
+ h+=nBar()+syncLine();
  var td=homeTodo(),K=homeKpi(),al=homeAlerts(K);
  var alH='<div class="card" style="margin:0"><b style="font-size:17px">'+(zh?'提醒':'Pengingat')+'</b>'+(al.length?alRows(al):'<div class="small muted" style="padding:10px 0 2px">'+(zh?'目前没有需要注意的情况':'Tidak ada yang perlu diperhatikan')+'</div>')+'</div>';
  if(td.length){var tdH='<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">'+(zh?'我的待办':'Tugas saya')+'</b><span class="small muted">'+(zh?'点一条直接去做':'Ketuk untuk mengerjakan')+'</span></div>'
@@ -975,7 +986,8 @@ function opsOk(){var A=S.boot&&S.boot.acc;if(A)return !!A.ops;return sdmOk()||/a
 function opsPre(){if(!sdmTk())return;sdmLoad('opsT_','opsToday',{date:''});sdmLoad('opsP_','opsPoints',{ym:''});}
 function taskRsnZh(r) { // 任务项积分（11/29 #63）的原因在后台是印尼文，中文界面换成中文
   var m = /^Cek Awal Shift selesai (\d+) mnt setelah absen masuk$/.exec(r || ''); if (m) return '上班检查（打卡后 ' + m[1] + ' 分钟交完）';
-  if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）'; return '';
+  if (r === 'Laporan Akhir Shift terkirim') return '下班问卷（已提交）'; if (r === 'Laporan Penutupan Harian terkirim') return '营业日报（已提交）';
+  m = /^Tugas toko tepat waktu: ([\s\S]*)$/.exec(r || ''); if (m) return '门店任务按时完成：' + m[1]; return '';   // #113
 }
 function rsnH(r){var zh=L==='zh';
  if(zh&&taskRsnZh(r))return taskRsnZh(r);
@@ -1002,14 +1014,74 @@ function xlAsk(kind,ym){if(S.xlBusy)return;var zh=L==='zh',o=Object.assign({ym:y
   function(e){S.xlBusy=0;render();toast(String(e).indexOf('NO_ACCESS')>=0?(zh?'没有权限':'Tidak ada akses'):(zh?'没有成功，请再试一次':'Gagal, coba lagi'));});}
 function monList(today){var out=[],m='2026-11',e=String(today).slice(0,7);while(m<=e){out.push(m);var y=Number(m.slice(0,4)),mm=Number(m.slice(5))+1;if(mm>12){mm=1;y++;}m=y+'-'+(mm<10?'0':'')+mm;}return out;}
 function opsTabs(tab){if(S._desk||opsCctvOnly())return '';var zh=L==='zh',n=zh?['今日','汇总','任务','积分','店员销售','CCTV']:['Hari ini','Ringkasan','Tugas','Poin','Penjualan','CCTV'],ix=[0,4,1,2,3,5];
- return '<div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px;margin-bottom:12px;overflow-x:auto">'+n.map(function(x,j){var k=ix[j],off=k===1||k===3;return '<button onclick="'+(off?'toast(\''+(zh?'即将上线':'Segera hadir')+'\')':'S.opT='+k+';S.sdP=null;render();window.scrollTo(0,0)')+'" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:'+(k===tab?'700;background:#fff;color:#111':'500;background:transparent;color:'+(off?'#bbb':'#666'))+'">'+x+'</button>';}).join('')+'</div>';}
-function scOps(){var zh=L==='zh',tab=[2,4,5].indexOf(S.opT)>=0?S.opT:0,h='<h2 style="margin:4px 0 10px">'+(zh?'门店运营':'Operasional Toko')+'</h2>';
+ return '<div style="display:flex;background:#e6e4df;border-radius:12px;padding:3px;margin-bottom:12px;overflow-x:auto">'+n.map(function(x,j){var k=ix[j],off=k===3;return '<button onclick="'+(off?'toast(\''+(zh?'即将上线':'Segera hadir')+'\')':'S.opT='+k+';S.sdP=null;S.tkO=null;S.tkN=null;render();window.scrollTo(0,0)')+'" style="flex:1;border:0;border-radius:10px;padding:9px 2px;font-size:13px;font-weight:'+(k===tab?'700;background:#fff;color:#111':'500;background:transparent;color:'+(off?'#bbb':'#666'))+'">'+x+'</button>';}).join('')+'</div>';}
+function scOps(){var zh=L==='zh',tab=[1,2,4,5].indexOf(S.opT)>=0?S.opT:0,h='<h2 style="margin:4px 0 10px">'+(zh?'门店运营':'Operasional Toko')+'</h2>';
  if(opsCctvOnly())return h+cctvV('<div class="card">'+t('loading')+'</div>');
  if(S.sdP)return sdPerson();
  h+=opsTabs(tab);
  if(S.sdErr){S.sdErr=0;h+='<div class="card" style="background:#fdecea">'+(zh?'读取失败，请稍后再试':'Gagal memuat, coba lagi nanti')+'</div>';}
  var ld='<div class="card">'+t('loading')+'</div>';
- return tab===2?h+opsPts(ld):tab===4?h+opsSumV(ld):tab===5?h+cctvV(ld):h+opsDay(ld);}
+ return tab===1?h+opsTaskV(ld):tab===2?h+opsPts(ld):tab===4?h+opsSumV(ld):tab===5?h+cctvV(ld):h+opsDay(ld);}
+// ---- 门店运营 › 任务（待开发 #113，12/15）：发任务（门店运营·发任务：Victory 全部、运营经理本区）+ 看完成（门店运营·看的范围；区域主管只看自己的店）----
+// 按门店交，店里一个人交就算完成；截止前交 +3 分给交的人，过了截止还能交 0 分。列表按区域筛选；点开逐店已交 / 未交 / 逾期标红，点一家店看照片和回答；电脑版可下载 Excel（照片用 #81 登录后才能打开的链接）。
+function tkZ(a,b){return L==='zh'?a:b;}
+function tkDue(d){return tkZ(String(d).slice(5).replace('-','/')+' 截止','Batas '+String(d).slice(8)+'/'+String(d).slice(5,7));}
+function tkFresh(){Object.keys(S.sd||{}).forEach(function(k){if(/^tk[LG]_/.test(k)){delete S.sd[k];if(S.sdFresh)delete S.sdFresh[k];}});}
+function tkRegBar(regs,v,on){if((regs||[]).length<2)return '';var b=function(x,l){return '<button onclick="'+on+'=\''+x+'\';render()" style="border:0;border-radius:999px;padding:6px 12px;font-size:13px;margin-right:6px;cursor:pointer;'+(v===x?'background:#111;color:#fff':'background:#e6e4df;color:#333')+'">'+l+'</button>';};
+ return '<div style="margin:0 0 10px">'+b('',tkZ('全部区域','Semua wilayah'))+regs.map(function(r){return b(r,r==='West'?tkZ('西区','Barat'):tkZ('东区','Timur'));}).join('')+'</div>';}
+function opsTaskV(ld){if(S.tkN)return tkNewV();if(S.tkO)return tkOneV(ld);
+ var rg=S.tkR||'',k='tkL_'+rg,d=(S.sd||{})[k];if(!d){sdmLoad(k,'taskList',{region:rg});return ld;}if(!d.ok)return opsNo(d);
+ var h='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><div class="small muted">'+tkZ('门店任务：店里一个人交就算完成；截止前交 +3 分给交的人','Tugas toko: cukup satu orang per toko; sebelum batas +3 poin')+'</div>'+(d.canPublish?'<button class="btn" style="width:auto;margin:0;padding:8px 16px" onclick="tkNewOpen()">+ '+tkZ('发任务','Buat tugas')+'</button>':'')+'</div>'+tkRegBar(d.regs,rg,'S.tkR');
+ if(!d.tasks.length)return h+'<div class="card" style="text-align:center;color:#888;padding:28px 16px">'+tkZ('还没有任务','Belum ada tugas')+(d.canPublish?'<div class="small" style="margin-top:6px">'+tkZ('点右上角「发任务」','Ketuk "Buat tugas" di kanan atas')+'</div>':'')+'</div>';
+ return h+'<div class="card" style="padding:4px 14px">'+d.tasks.map(function(x){var pc=x.n?Math.round(x.done/x.n*100):0;
+  var right=x.cancelled?'<span class="muted">'+tkZ('已撤回','Dibatalkan')+'</span>':'<b>'+x.done+' / '+x.n+'</b>'+(x.overdue?' <span style="color:#b3261e;font-weight:700">· '+tkZ('逾期 '+x.overdue,x.overdue+' lewat batas')+'</span>':'');
+  return '<div onclick="S.tkO='+x.id+';S.tkS=null;render();window.scrollTo(0,0)" style="padding:12px 0;border-top:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center'+(x.cancelled?';opacity:.55':'')+'"><div style="min-width:0"><b>'+esc(x.title)+'</b><div class="small muted">'+tkDue(x.due)+' · '+esc(x.by)+'</div></div><div style="text-align:right;white-space:nowrap">'+right+(x.cancelled?'':'<div style="height:4px;width:90px;background:#eee;border-radius:2px;margin-top:4px;margin-left:auto"><div style="height:4px;width:'+pc+'%;background:#1d7a3a;border-radius:2px"></div></div>')+'</div></div>';}).join('')+'</div>';}
+function tkStTxt(st){return st==='done'?['#1d7a3a',tkZ('已交','Sudah')]:st==='late'?['#b06000',tkZ('过了截止才交','Sudah (telat)')]:st==='overdue'?['#b3261e',tkZ('逾期未交','Lewat batas')]:['#777',tkZ('未交','Belum')];}
+function tkOneV(ld){var id=S.tkO,k='tkG_'+id,d=(S.sd||{})[k],back='<div><span class="back" onclick="S.tkO=null;S.tkS=null;render();window.scrollTo(0,0)">‹ '+tkZ('任务','Tugas')+'</span></div>';
+ if(!d){sdmLoad(k,'taskGet',{id:id});return back+ld;}if(!d.ok)return back+opsNo(d);
+ var T=d.task,rg=S.tkGR||'',regs=d.stores.map(function(s){return s.region;}).filter(function(x,i,a){return a.indexOf(x)===i;}),ss=d.stores.filter(function(s){return !rg||s.region===rg;});
+ var n=ss.length,dn=ss.filter(function(s){return s.sub;}).length,od=ss.filter(function(s){return s.st==='overdue';}).length;
+ S.xlX=S.xlX||{};S.xlX.task={id:id};
+ var h=back+'<h2 style="margin:4px 0 4px">'+esc(T.title)+'</h2><div class="small muted" style="margin-bottom:10px">'+tkDue(T.due)+' · '+tkZ('发的人 ','Dari ')+esc(T.by)+(T.cancelled?' · <b>'+tkZ('已撤回','Dibatalkan')+'</b>':'')+'</div>';
+ h+='<div class="card">'+(T.body?'<div style="white-space:pre-wrap;line-height:1.55">'+esc(T.body)+'</div>':'')+'<div class="small muted" style="margin-top:'+(T.body?'8':'0')+'px">'+tkZ('要交：','Yang dikirim: ')+(T.photoMax?tkZ('照片 ','foto ')+(T.photoMin===T.photoMax?T.photoMin:T.photoMin+'–'+T.photoMax)+tkZ(' 张','')+(T.questions.length?' + ':''):'')+(T.questions.length?tkZ(T.questions.length+' 个问题',T.questions.length+' pertanyaan'):'')+'</div>'+(T.questions.length?'<ol class="small" style="margin:6px 0 0 18px;padding:0">'+T.questions.map(function(q){return '<li>'+esc(q)+'</li>';}).join('')+'</ol>':'')+'</div>';
+ h+='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div class="card" style="margin:0;flex:1;min-width:130px"><div class="small muted">'+tkZ('已交','Sudah kirim')+'</div><div style="font-size:24px;font-weight:700">'+dn+' / '+n+'</div></div><div class="card" style="margin:0;flex:1;min-width:130px"><div class="small muted">'+tkZ('逾期未交','Lewat batas')+'</div><div style="font-size:24px;font-weight:700;color:'+(od?'#b3261e':'#111')+'">'+od+'</div></div>'
+  +'<span style="margin-left:auto;display:flex;gap:8px">'+xlBtn('task','')+(d.canCancel?'<button onclick="tkCancel('+id+')" style="border:1px solid #ddd;background:#fff;color:#b3261e;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer">'+tkZ('撤回任务','Batalkan')+'</button>':'')+'</span></div>';
+ h+=tkRegBar(regs,rg,'S.tkGR');
+ var ord={overdue:0,todo:1,late:2,done:3};ss=ss.slice().sort(function(a,b){return ord[a.st]-ord[b.st];});
+ return h+'<div class="card" style="padding:4px 14px">'+ss.map(function(s){var c=tkStTxt(s.st),open=S.tkS===s.id,u=s.sub;
+  var row='<div onclick="S.tkS='+(open?'null':'\''+s.id+'\'')+';render()" style="padding:11px 0;border-top:1px solid #eee;cursor:'+(u?'pointer':'default')+';display:flex;justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><b>'+esc(s.name)+'</b><div class="small muted">'+esc(s.id)+(s.sup?' · '+esc(s.sup):'')+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:'+c[0]+'">'+c[1]+'</b>'+(u?'<div class="small muted">'+esc(u.byName||u.byNick)+' · '+String(u.at||'').slice(5,16).replace('T',' ')+'</div>':'')+'</div></div>';
+  if(!open||!u)return row;
+  return row+'<div style="padding:0 0 12px">'+((u.photos||[]).length?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+u.photos.map(function(p){return '<a href="'+esc(p)+'" target="_blank"><img src="'+esc(p)+'" style="width:110px;height:110px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div>':'')
+   +T.questions.map(function(q,i){return '<div class="small muted" style="margin-top:8px">'+esc(q)+'</div><div style="white-space:pre-wrap">'+esc((u.answers||[])[i]||'')+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
+function tkCancel(id){ask(tkZ('撤回后门店那边看不到这条任务，已交的记录和积分保留。确定撤回？','Setelah dibatalkan, toko tidak melihat tugas ini lagi; yang sudah dikirim & poin tetap ada. Batalkan?'),function(){sdmCall('taskCancel',{id:id},function(r){if(!r.ok){toast(r.err==='NO_ACCESS'?tkZ('没有权限','Tidak ada akses'):tkZ('没有成功','Gagal'));return;}toast(tkZ('已撤回','Dibatalkan'));tkFresh();S.tkO=null;render();});});}
+function tkNewOpen(){var td=String((S.boot&&S.boot.serverTime)||'').slice(0,10);S.tkN={title:'',body:'',due:td,target:'',pick:{},pmin:1,pmax:2,qs:[],st:null};render();window.scrollTo(0,0);
+ sdmCall('taskStores',{},function(r){if(!S.tkN)return;if(!r.ok){toast(tkZ('没有发任务的权限','Tidak ada akses buat tugas'));S.tkN=null;render();return;}S.tkN.st=r;S.tkN.target=r.regions.length>1?'all':r.regions[0];render();});}
+function tkNv(f,v){S.tkN[f]=v;}
+function tkNewV(){var N=S.tkN,R=N.st,back='<div><span class="back" onclick="S.tkN=null;render()">‹ '+tkZ('任务','Tugas')+'</span></div><h2 style="margin:4px 0 10px">'+tkZ('发任务','Buat tugas')+'</h2>';
+ if(!R)return back+'<div class="card">'+t('loading')+'</div>';
+ var td=String((S.boot&&S.boot.serverTime)||'').slice(0,10),inp='style="width:100%;margin:4px 0 0"';
+ var tg=[['all',tkZ('全部门店','Semua toko')]].concat(R.regions.length>1?[['West',tkZ('西区','Barat')],['East',tkZ('东区','Timur')]]:[]).concat([['pick',tkZ('勾选门店','Pilih toko')]]);
+ if(R.regions.length===1)tg[0]=[R.regions[0],R.regions[0]==='West'?tkZ('西区全部门店','Semua toko Barat'):tkZ('东区全部门店','Semua toko Timur')];
+ var cnt=N.target==='pick'?Object.keys(N.pick).filter(function(k){return N.pick[k];}).length:R.stores.filter(function(s){return N.target==='all'||s.region===N.target;}).length;
+ var h=back+'<div class="card"><label class="small muted">'+tkZ('标题（门店看到的，建议印尼文）','Judul (dilihat toko)')+'</label><input '+inp+' maxlength="120" value="'+esc(N.title)+'" oninput="tkNv(\'title\',this.value)">'
+  +'<label class="small muted" style="display:block;margin-top:10px">'+tkZ('说明（印尼文，可附英文）','Penjelasan (Bahasa Indonesia, boleh + English)')+'</label><textarea '+inp+' rows="4" maxlength="3000" oninput="tkNv(\'body\',this.value)">'+esc(N.body)+'</textarea>'
+  +'<label class="small muted" style="display:block;margin-top:10px">'+tkZ('截止日期（当天 23:59 前交都算按时）','Batas waktu (sampai 23:59 hari itu)')+'</label><input type="date" '+inp+' min="'+td+'" value="'+esc(N.due)+'" onchange="tkNv(\'due\',this.value)"></div>';
+ h+='<div class="card"><b>'+tkZ('发给哪些门店','Untuk toko mana')+'</b> <span class="small muted">'+tkZ('共 '+cnt+' 家',cnt+' toko')+'</span><div style="margin-top:8px">'+tg.map(function(x){var on=N.target===x[0];return '<button onclick="S.tkN.target=\''+x[0]+'\';render()" style="border:0;border-radius:999px;padding:7px 13px;font-size:13px;margin:0 6px 6px 0;cursor:pointer;'+(on?'background:#111;color:#fff':'background:#e6e4df;color:#333')+'">'+x[1]+'</button>';}).join('')+'</div>';
+ if(N.target==='pick')h+='<div style="max-height:320px;overflow:auto;border:1px solid #eee;border-radius:10px;margin-top:6px">'+R.stores.map(function(s){return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #f1f1f1;font-size:14px;cursor:pointer"><input type="checkbox" style="width:auto;margin:0"'+(N.pick[s.id]?' checked':'')+' onchange="S.tkN.pick[\''+s.id+'\']=this.checked;render()"><span>'+esc(s.name)+' <span class="small muted">'+esc(s.id)+' · '+esc(s.city)+'</span></span></label>';}).join('')+'</div>';
+ h+='</div>';
+ var num=function(f,v,mn,mx){var o='';for(var i=mn;i<=mx;i++)o+='<option'+(i===v?' selected':'')+'>'+i+'</option>';return '<select style="width:auto;margin:0 6px" onchange="S.tkN.'+f+'=Number(this.value);if(S.tkN.pmax<S.tkN.pmin)S.tkN.pmax=S.tkN.pmin;render()">'+o+'</select>';};
+ h+='<div class="card"><b>'+tkZ('门店要交什么','Yang harus dikirim toko')+'</b><div style="margin-top:8px;font-size:14px">'+tkZ('照片：至少','Foto: minimal')+num('pmin',N.pmin,0,4)+tkZ('张，最多','maksimal')+num('pmax',N.pmax,0,4)+tkZ('张','')+'</div>'
+  +N.qs.map(function(q,i){return '<div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input style="flex:1;margin:0" maxlength="300" placeholder="'+tkZ('问题（印尼文）','Pertanyaan')+'" value="'+esc(q)+'" oninput="S.tkN.qs['+i+']=this.value"><span style="cursor:pointer;color:#b3261e;padding:4px 8px" onclick="S.tkN.qs.splice('+i+',1);render()">✕</span></div>';}).join('')
+  +(N.qs.length<5?'<div style="margin-top:8px"><span style="cursor:pointer;color:#555;font-size:14px" onclick="S.tkN.qs.push(\'\');render()">+ '+tkZ('加一个文字问题（最多 5 个）','Tambah pertanyaan (maks 5)')+'</span></div>':'')+'</div>';
+ return h+'<button class="btn" onclick="tkNewGo()">'+tkZ('发出去','Kirim ke toko')+'</button><div class="small muted" style="text-align:center;margin:8px 0 30px">'+tkZ('发出后门店的 LK Toko「任务」里马上看到；积分固定：截止前交 +3','Langsung muncul di LK Toko › Tugas; poin tetap: +3 jika sebelum batas')+'</div>';}
+function tkNewGo(){var N=S.tkN;if(!N||N.busy)return;var qs=N.qs.map(function(q){return String(q||'').trim();}).filter(Boolean);
+ if(!String(N.title).trim())return toast(tkZ('写个标题','Isi judul'));if(!N.pmax&&!qs.length)return toast(tkZ('至少要交照片或回答一个问题','Minimal foto atau satu pertanyaan'));
+ var st=N.target==='pick'?Object.keys(N.pick).filter(function(k){return N.pick[k];}):[];if(N.target==='pick'&&!st.length)return toast(tkZ('勾选至少一家门店','Pilih minimal satu toko'));
+ var n=N.target==='pick'?st.length:N.st.stores.filter(function(s){return N.target==='all'||s.region===N.target;}).length;
+ ask(tkZ('发给 '+n+' 家店，截止 '+N.due+'。确定发出？','Kirim ke '+n+' toko, batas '+N.due+'?'),function(){N.busy=1;
+  sdmCall('taskNew',{title:N.title,body:N.body,due:N.due,target:N.target,stores:st,photoMin:N.pmin,photoMax:N.pmax,questions:qs},function(r){N.busy=0;
+   if(!r.ok){toast({NEED_TITLE:tkZ('写个标题','Isi judul'),BAD_DUE:tkZ('截止日期要在今天到 60 天内','Batas waktu: hari ini s/d 60 hari'),BAD_PHOTO:tkZ('照片张数不对','Jumlah foto salah'),NEED_CONTENT:tkZ('至少要交照片或回答一个问题','Minimal foto atau satu pertanyaan'),NO_STORES:tkZ('没有门店','Tidak ada toko'),NO_ACCESS:tkZ('没有权限（只能发本区）','Tidak ada akses (hanya wilayah sendiri)')}[r.err]||tkZ('没有成功','Gagal'));return;}
+   toast(tkZ('已发给 '+r.n+' 家店','Terkirim ke '+r.n+' toko'));S.tkN=null;tkFresh();S.tkO=r.id;render();});});}
 function opsNo(d){var zh=L==='zh';return d&&d.err==='NO_ACCESS'?'<div class="card" style="text-align:center;color:#888;padding:28px 16px"><div style="font-size:15px;font-weight:600;color:#666">'+(zh?'暂无权限':'Belum ada akses')+'</div><div class="small" style="margin-top:6px">'+(zh?'门店运营按你负责的门店显示。如果你负责门店但看不到，请联系 IT。':'Ditampilkan sesuai toko yang kamu pegang. Jika seharusnya bisa, hubungi IT.')+'</div></div>':'';}
 function opsDay(ld){var zh=L==='zh',dt=S.opD||'',k='opsT_'+dt,d=(S.sd||{})[k];
  if(!d){sdmLoad(k,'opsToday',{date:dt});return '<div style="margin-bottom:10px"><span class="drg"><input type="date" class="dri" value="'+dt+'" onchange="S.opD=this.value;render()"></span></div>'+ld;}
@@ -1107,7 +1179,7 @@ function scNtc(){var zh=L==='zh',all=nList(),r=nRead();all.forEach(function(n){i
  return h+all.map(function(n){var c=NLV[n.level]||NLV.info,x=nTxt(n),dim=n.read||n.ended;
   return '<div class="card" style="border-left:5px solid '+(dim?'#ccc':c[0])+(dim?';opacity:.7':'')+'"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px;color:'+(dim?'#5f6368':c[0])+'">'+esc(x.t)+'</b><span class="small muted" style="white-space:nowrap">'+esc(n.ended?(zh?'已结束':'Selesai'):n.read?(zh?'已读':'Dibaca'):String(n.date||'').slice(5))+'</span></div>'+(x.b?'<div class="small" style="margin-top:6px;line-height:1.5;white-space:pre-line">'+esc(x.b)+'</div>':'')+(n.link?'<button class="btn" style="margin-top:10px" onclick="nGo(\''+n.link+'\')">'+(zh?'去处理 ›':'Buka ›')+'</button>':'')+'</div>';}).join('');}
 function scHome(){var d=loadDraft(),zh=L==='zh',h=profileCard(),pc=(S.boot&&S.boot.pc)||{},tiles=[];
- h+=nBar();
+ h+=nBar()+syncLine();
  if(d&&d.nick===S.user.nick)h+='<div class="card" style="background:#fff8d6;padding:10px 14px;cursor:pointer" onclick="resume()"><b>'+(zh?'你有一份没做完的检查':'Ada inspeksi yang belum selesai')+'</b><div class="small">'+esc((d.storeName||d.storeId||'')+' · '+(d.type==='STD'?t('std'):t('spot')))+' · <u>'+(zh?'继续':'Lanjutkan')+' ›</u></div></div>';
  var hasChk=(S.user.entries||[]).length>0,soon=zh?'敬请期待':'Segera hadir';if(sdmTk())sdmLoad('ntc','notices');
 
