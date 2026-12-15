@@ -2689,8 +2689,9 @@ function gdCall(fn,args,ok,fail){var ac=window.AbortController?new AbortControll
  .then(function(x){return x.json()}).then(function(j){clearTimeout(tm);if(j.err){if(String(j.err).indexOf('SESSION_EXPIRED')>=0){EXPIRED=1;logout();return;}(fail||gdErr)(j.err);}else ok(j.data);})
  .catch(function(e){clearTimeout(tm);(fail||gdErr)(String(e));});}
 function gdErr(e){var m=String(e||''),G=S.gd||{};G.busy=0;
- var map={NO_ACCESS:gT('你没有这个操作的权限','Tidak ada akses'),NEED_REASON:gT('改了数量要写原因','Tulis alasan perubahan'),LOCKED:gT('已经锁定，不能再改','Sudah dikunci'),BAD_STAGE:gT('状态已经变了，请刷新','Status sudah berubah, muat ulang'),BAD_TO:gT('DMS 单号：字母、数字、横杠，4–40 位','Nomor DMS: huruf/angka/-, 4–40'),BAD_COURIER:gT('选快递公司','Pilih kurir'),WRONG_ROUND:gT('这个文件不是本轮的','File bukan putaran ini'),NOT_LOCKED:gT('锁定后才能下载','Bisa diunduh setelah dikunci'),NEED_RETURN:gT('先上传经销商回传','Unggah balasan distributor dulu'),BAD_FILE:gT('文件对不上（要用导出的那个表，确认数量填在 Confirmed Qty）','File tidak cocok'),EMPTY:gT('没有可导出或登记的数量','Tidak ada jumlah'),NEED_SUPPLIER:gT('先填是哪家经销商','Isi nama distributor'),HAS_ARRIVAL:gT('这份回传已经登记过到仓，不能删','Sudah ada barang datang'),ARRIVED:gT('这张发票已经登记过到货了；登记错了就删除这份回传，重新上传、重新登记','Invoice ini sudah dicatat datang; jika salah, hapus balasan lalu unggah & catat ulang'),NEED_INVOICE:gT('先选是哪张发票的货','Pilih invoice dulu'),ALREADY_DELETED:gT('这份回传已经删过了','Balasan ini sudah dihapus'),ROUND_EXISTS:gT('今天已经开过一轮了','Hari ini sudah ada putaran'),BAD_REASON:gT('原因至少写 3 个字，不能只写数字或符号','Alasan minimal 3 huruf, tidak boleh hanya angka/simbol'),OLD_TEMPLATE:gT('这是旧模板（没有「Alasan / 原因」列），请重新下载明细再改','Template lama (tanpa kolom "Alasan / 原因"). Unduh ulang rincian'),NEED_DMS:gT('还有到货没填 DMS 单号，填齐才能完结','Masih ada No. PO DMS yang kosong')};
+ var map={NO_ACCESS:gT('你没有这个操作的权限','Tidak ada akses'),NEED_REASON:gT('改了数量要写原因','Tulis alasan perubahan'),LOCKED:gT('已经锁定，不能再改','Sudah dikunci'),BAD_STAGE:gT('状态已经变了，请刷新','Status sudah berubah, muat ulang'),BAD_TO:gT('DMS 单号：字母、数字、横杠，4–40 位','Nomor DMS: huruf/angka/-, 4–40'),BAD_COURIER:gT('选快递公司','Pilih kurir'),WRONG_ROUND:gT('这个文件不是本轮的','File bukan putaran ini'),NOT_LOCKED:gT('锁定后才能下载','Bisa diunduh setelah dikunci'),NEED_RETURN:gT('先上传经销商回传','Unggah balasan distributor dulu'),BAD_FILE:gT('文件对不上（要用导出的那个表，确认数量填在 Confirmed Qty）','File tidak cocok'),EMPTY:gT('没有可导出或登记的数量','Tidak ada jumlah'),NEED_SUPPLIER:gT('先填是哪家经销商','Isi nama distributor'),HAS_ARRIVAL:gT('这份回传已经登记过到仓，不能删','Sudah ada barang datang'),ARRIVED:gT('这张发票的货已经全部到齐了；登记错了就删除这份回传，重新上传、重新登记','Barang invoice ini sudah lengkap; jika salah, hapus balasan lalu unggah & catat ulang'),CANCELLED:gT('这张单已取消，不能再下载','Pesanan ini sudah dibatalkan'),NEED_OPS_OK:gT('先勾选「已和运营团队确认」','Centang dulu konfirmasi dengan tim operasional'),NEED_INVOICE:gT('先选是哪张发票的货','Pilih invoice dulu'),ALREADY_DELETED:gT('这份回传已经删过了','Balasan ini sudah dihapus'),ROUND_EXISTS:gT('今天已经开过一轮了','Hari ini sudah ada putaran'),BAD_REASON:gT('原因至少写 3 个字，不能只写数字或符号','Alasan minimal 3 huruf, tidak boleh hanya angka/simbol'),OLD_TEMPLATE:gT('这是旧模板（没有「Alasan / 原因」列），请重新下载明细再改','Template lama (tanpa kolom "Alasan / 原因"). Unduh ulang rincian'),NEED_DMS:gT('还有到货没填 DMS 单号，填齐才能完结','Masih ada No. PO DMS yang kosong')};
  if(m.indexOf('PACK ')>=0){var pp=m.slice(m.indexOf('PACK ')).split(' '),pl=((G.d&&G.d.lines)||[]).find(function(x){return x.code===pp[1]});toast(gT('cartridge 只能按整盒填：','Cartridge harus per box: ')+(pl?pl.name:pp[1])+gT(' 每盒 ',' · 1 box = ')+(pp[2]||'')+gT(' 个，填 0 或 '+pp[2]+' 的倍数',' pcs, isi 0 atau kelipatan '+pp[2]));render();return;}
+ if(m.indexOf('INV_NOT_ARRIVED ')>=0){toast(gT('还有发票一次到仓都没登记，先登记才能完结：','Masih ada invoice yang belum dicatat datang: ')+m.slice(m.indexOf('INV_NOT_ARRIVED ')+16));render();return;}
  if(m.indexOf('NEED_DMS ')>=0){toast(gT('还有发票没填 DMS 单号，填齐才能完结：','No. PO DMS belum diisi: ')+m.slice(m.indexOf('NEED_DMS ')+9));render();return;}
  if(m.indexOf('OVER_STOCK')>=0){var p=m.split(' ');toast(gT('仓库不够：这个 SKU 最多还能加 ','Stok gudang kurang, maks tambah ')+(p[2]||0));render();return;}
  var k=Object.keys(map).find(function(x){return m.indexOf(x)>=0});toast(k?map[k]:gT('出错了，请重试：','Gagal, coba lagi: ')+m.slice(0,60));render();}
@@ -2699,12 +2700,12 @@ function gdJt(n){n=Number(n)||0;var j=n/1e6;return j>=10?Math.round(j).toLocaleS
 function gdD(n){return n===null||n===undefined||n===''?'—':Math.round(Number(n))+gT(' 天',' h');}
 function gdReg(r){return rgn(r);}
 function gdMD(d){d=new Date(d);return (d.getMonth()+1)+'/'+d.getDate()+(L==='zh'?'（周'+'日一二三四五六'.charAt(d.getDay())+'）':' ('+['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]+')');}
-var GD_STAGE={open:['分配中 · 可调整','Alokasi · bisa diubah'],locked:['已锁定 · 等仓库确认','Terkunci · tunggu gudang'],confirmed:['仓库已确认 · 待发出','Gudang OK · siap kirim'],shipped:['已发出 · 待门店收货','Dikirim · tunggu toko'],rejected:['门店拒收 · 待仓库处理','Toko tolak · gudang cek'],redo:['拒收处理中 · 待填新 DMS 单','Proses tolak · isi DMS baru'],returned:['拒收已处理 · 待门店确认','Sudah diproses · tunggu toko'],received:['门店已收货','Diterima toko']};
+var GD_STAGE={open:['分配中 · 可调整','Alokasi · bisa diubah'],locked:['已锁定 · 等仓库确认','Terkunci · tunggu gudang'],confirmed:['仓库已确认 · 待发出','Gudang OK · siap kirim'],shipped:['已发出 · 待门店收货','Dikirim · tunggu toko'],rejected:['门店拒收 · 待仓库处理','Toko tolak · gudang cek'],redo:['拒收处理中 · 待填新 DMS 单','Proses tolak · isi DMS baru'],returned:['拒收已处理 · 待门店确认','Sudah diproses · tunggu toko'],received:['门店已收货','Diterima toko'],cancelled:['已取消（不发货）','Dibatalkan (tidak dikirim)']};
 // 阶段颜色（待开发第 14 行①）：要人处理的黄 / 拒收红 / 在路上蓝 / 完成绿 / 其他灰
-var GD_SC={open:['#f1f0ec','#555'],locked:['#fff3c4','#7a5c00'],confirmed:['#fff3c4','#7a5c00'],shipped:['#e3effd','#1d4f91'],returned:['#e3effd','#1d4f91'],rejected:['#fde8e6','#b3261e'],redo:['#fde8e6','#b3261e'],received:['#e4f4e6','#1e6b2d']};
+var GD_SC={open:['#f1f0ec','#555'],locked:['#fff3c4','#7a5c00'],confirmed:['#fff3c4','#7a5c00'],shipped:['#e3effd','#1d4f91'],returned:['#e3effd','#1d4f91'],rejected:['#fde8e6','#b3261e'],redo:['#fde8e6','#b3261e'],received:['#e4f4e6','#1e6b2d'],cancelled:['#ecebe7','#8a8a85']};
 function gdStageTag(s){var c=GD_SC[s]||GD_SC.open;return '<span style="display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap;background:'+c[0]+';color:'+c[1]+'">'+gdStage(s)+'</span>';}
 // 记录的说法按动作代码换语言（待开发第 14 行⑤）；没代码的旧记录照原文
-var GD_ACT={short_override:['仓库不够仍确认','Tetap konfirmasi walau stok kurang'],alloc:['系统分配','Alokasi sistem'],lock:['分配锁定','Dikunci'],wh_confirm:['仓库确认','Gudang konfirmasi'],ship:['货品发出','Barang dikirim'],courier:['改快递信息','Ubah info kurir'],receive:['门店确认收货','Toko terima'],reject:['门店拒收','Toko menolak'],resolve_right:['拒收处理：门店说得对，数量改成实际收到','Proses tolak: toko benar, jumlah disesuaikan'],resolve_wrong:['拒收处理：门店说得不对，数量不改','Proses tolak: toko salah, jumlah tetap'],resolve_to:['拒收处理完：新的 DMS 调拨单','Selesai: DMS baru'],resolve_back:['退回第 1 步重新处理','Kembali ke langkah 1'],resolve:['拒收处理','Proses tolak']};
+var GD_ACT={short_override:['仓库不够仍确认','Tetap konfirmasi walau stok kurang'],alloc:['系统分配','Alokasi sistem'],lock:['分配锁定','Dikunci'],wh_confirm:['仓库确认','Gudang konfirmasi'],ship:['货品发出','Barang dikirim'],courier:['改快递信息','Ubah info kurir'],receive:['门店确认收货','Toko terima'],reject:['门店拒收','Toko menolak'],resolve_right:['拒收处理：门店说得对，数量改成实际收到','Proses tolak: toko benar, jumlah disesuaikan'],resolve_wrong:['拒收处理：门店说得不对，数量不改','Proses tolak: toko salah, jumlah tetap'],resolve_to:['拒收处理完：新的 DMS 调拨单','Selesai: DMS baru'],resolve_back:['退回第 1 步重新处理','Kembali ke langkah 1'],resolve:['拒收处理','Proses tolak'],cancel:['取消此单（不发货）','Pesanan dibatalkan (tidak dikirim)']};
 // 系统写进数据库的中文句子 → 印尼文（R290 / 待开发 #107）。只翻系统固定的句式，用户自己写的部分原样保留；新功能按 R290 存代码，不再往这里加
 var SYS_RK={'数量不对':'Jumlah salah','有损坏':'Rusak','发错货':'Salah kirim','其他':'Lainnya'},SYS_CH={'合同':'kontrak','收据':'kuitansi','其他材料':'dokumen lain'};
 function sysRk(w){var m=String(w).match(/^(数量不对|有损坏|发错货|其他)(?:：([\s\S]*))?$/);return m?SYS_RK[m[1]]+(m[2]?': '+m[2]:''):w;}
@@ -2835,7 +2836,7 @@ function gdReplUI(){var G=S.gd,D=G.data,me=D.me.r,rd=(D.rounds||[]).find(functio
  var lkTxt=gdMD(lk)+' '+String(lk.getHours()).padStart(2,'0')+':00';
  var flt=function(k){return "S.gd.alloc=null;S.gd.st=(S.gd.st==='"+k+"'?'all':'"+k+"');render()";};
  var now=Date.now(),open=cnt(function(o){return o.stage==='open'}),lockd=cnt(function(o){return o.stage==='locked'}),conf=cnt(function(o){return o.stage==='confirmed'}),unsh=lockd+conf,
-   inRecv=cnt(function(o){return ['shipped','rejected','redo','returned'].indexOf(o.stage)>=0}),done=cnt(function(o){return o.stage==='received'}),tot=os.length,
+   inRecv=cnt(function(o){return ['shipped','rejected','redo','returned'].indexOf(o.stage)>=0}),done=cnt(function(o){return o.stage==='received'}),tot=cnt(function(o){return o.stage!=='cancelled'}),   // #130：取消的单不算进各阶段店数
    today=new Date(now+7*3600000).toISOString().slice(0,10),sb=String(rd.ship_by||'').slice(0,10),shipW=unsh&&sb?(sb<today?2:(Date.parse(sb)-Date.parse(today)<=864e5?1:0)):0;
  var nodes=[{t:gT('① 系统分配','① Alokasi sistem'),d:gdMD(rd.round_date)+gT(' 开轮',''),n:G.alloc?undefined:gT('看缺货','lihat'),k:'short',click:'gdAlloc()',s:2},
   {t:gT('② 门店查看 · 运营调整','② Toko lihat · Ops ubah'),d:gT('到 ','s/d ')+lkTxt,k:'open',n:open,click:flt('open'),s:open?1:(tot?2:0)},
@@ -2853,6 +2854,7 @@ function gdReplUI(){var G=S.gd,D=G.data,me=D.me.r,rd=(D.rounds||[]).find(functio
  if(aud||late)h+='<div class="card" style="background:#fff8db;padding:10px 14px">'+(aud?'⚠ '+aud+gT(' 家店已经拒收 2 次，这次只能确认收货；有问题运营经理跟进。　',' toko sudah 2x menolak.　'):'')+(late?'⏱ '+late+gT(' 家店发出 5 天还没确认收货。',' toko belum konfirmasi 5 hari.'):'')+'</div>';
  var f=os.filter(function(o){if(G.rg!=='all'&&o.region!==G.rg)return false;var s=G.st;if(s==='all'||!s)return true;if(s==='wh')return o.stage==='locked';if(s==='unsh')return o.stage==='locked'||o.stage==='confirmed';if(s==='recv')return ['shipped','rejected','redo','returned'].indexOf(o.stage)>=0;return o.stage===s;});
  var q=String(G.oq||'').toLowerCase();if(q)f=f.filter(function(o){return (o.store_name+' '+o.store_id).toLowerCase().indexOf(q)>=0;});
+ f=f.filter(function(o){return o.stage!=='cancelled'}).concat(f.filter(function(o){return o.stage==='cancelled'}));   // #130：取消的单排到本轮最后
  h+=gdBar(gdSel([['all',gT('全部区域','Semua wilayah')],['West',gT('西区','Barat')],['East',gT('东区','Timur')]],G.rg,"S.gd.rg=this.value;render()",'120px')
   +'<input class="gdi" id="gdoq" value="'+esc(G.oq||'')+'" placeholder="'+gT('门店名称或编号','Nama / ID toko')+'" onkeydown="if(event.key===\'Enter\'){S.gd.oq=this.value.trim();render()}" style="width:220px">'+gdBtn(gT('搜索','Cari'),"S.gd.oq=document.getElementById('gdoq').value.trim();render()")+(G.oq||G.rg!=='all'||(G.st&&G.st!=='all')?gdBtn(gT('清空','Hapus'),"S.gd.oq='';S.gd.rg='all';S.gd.st='all';render()"):'')
   +'<span class="small muted" style="margin-left:auto">'+f.length+gT(' 家店',' toko')+'</span>'+(S._desk?gdBtn(gT('下载本轮全部明细','Unduh semua rincian'),'gdRinAll('+rd.id+')')+gdBtn(gT('下载满足率','Unduh fill rate'),"fillDlg('fillStore')"):''));
@@ -2877,6 +2879,19 @@ function gdLock(id){if(!confirm(gT('现在就锁定？锁定后运营不能再�
 // ---------- 一家店的补货单 ----------
 function gdOpen(id){var G=S.gd;G.cur=id;G.d=null;G.ed={};G.why={};G.add={};G.bk=0;gdCall('get',[id],function(r){if(G.cur===id){G.d=r;render();}});render();window.scrollTo(0,0);}
 function gdBack(){var G=S.gd;G.cur=null;G.d=null;gdLoad();render();}
+// #130（12-15）取消此单：写门店、编号、件数 +「取消后不能恢复」；原因必填；勾选已和运营确认；confirmed 才提醒去 DMS 作废调拨单
+function gdCancelDlg(){var G=S.gd,o=G.d.order,n=(G.d.lines||[]).reduce(function(s,l){return s+Number(l.qty)},0),m=document.createElement('div');
+ m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px';
+ m.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0"><b>'+gT('取消此单（不发货）','Batalkan pesanan (tidak dikirim)')+'</b>'
+  +'<div style="margin:8px 0">'+esc(o.store_name)+' · '+esc(o.store_id)+' · '+gdN(n)+gT(' 件',' pcs')+'</div>'
+  +'<div class="small" style="color:#b3261e">'+gT('取消后不能恢复；库存退回仓库。','Tidak bisa dikembalikan; stok kembali ke gudang.')+'</div>'
+  +(o.stage==='confirmed'?'<div class="small" style="margin-top:6px;background:#fff8db;padding:6px 8px;border-radius:6px">'+gT('请在 DMS 里作废这张调拨单，POS 里待收货的调拨单会跟着消失','Batalkan transfer order ini di DMS; transfer yang menunggu diterima di POS akan ikut hilang')+'</div>':'')
+  +'<label class="fl" style="margin-top:10px">'+gT('原因（必填）','Alasan (wajib)')+'</label><input class="gdi" id="gdcx_why" style="width:100%">'
+  +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px"><input type="checkbox" id="gdcx_ok" style="margin-top:3px"><span>'+gT('已和运营团队确认该门店不用发货','Sudah dikonfirmasi dengan tim operasional bahwa toko ini tidak perlu dikirim')+'</span></label>'
+  +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="gdb" id="gdcx_no">'+gT('返回','Kembali')+'</button><button class="gdb y" id="gdcx_go" disabled>'+gT('确认取消','Konfirmasi batal')+'</button></div></div>';
+ document.body.appendChild(m);var close=function(){m.remove();};m.onclick=function(e){if(e.target===m)close();};document.getElementById('gdcx_no').onclick=close;
+ var w=document.getElementById('gdcx_why'),k=document.getElementById('gdcx_ok'),go=document.getElementById('gdcx_go'),upd=function(){go.disabled=!(k.checked&&w.value.trim());};w.oninput=upd;k.onchange=upd;
+ go.onclick=function(){if(!gdWhyOk(w.value))return toast(gdWhyMsg());go.disabled=true;gdCall('cancel',[o.id,w.value.trim(),true],function(){close();toast(gT('已取消','Dibatalkan'));gdOpen(o.id);},function(e){go.disabled=false;gdErr(e);});};}
 function gdEd(code,v){S.gd.ed[code]=v;}
 function gdWhy(code,v){S.gd.why[code]=v;}
 // 原因统一标准（待开发 #70，12/1）：至少 3 个字，不能全是数字或符号（后端同样检查）
@@ -2889,7 +2904,10 @@ function gdOrderUI(){var G=S.gd,D=G.d,h='<div style="margin:0 0 10px"><a href="j
   +'<div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><div class="gdkv"><span>'+gT('状态','Status')+'</span><b>'+gdStageTag(o.stage)+'</b></div><div class="gdkv"><span>'+gT('件数','Qty')+'</span><b>'+gdN(tot)+'</b></div>'+(o.wh_version?'<div class="gdkv"><span>'+gT('仓库确认','Gudang')+'</span><b>v'+o.wh_version+'</b></div>':'')+(o.to_no?'<div class="gdkv"><span>DMS</span><b>'+esc(o.to_no)+'</b></div>':'')+(o.courier?'<div class="gdkv"><span>'+gT('快递','Kurir')+'</span><b>'+esc(o.courier)+(o.awb?' · '+esc(o.awb):'')+'</b></div>':'')+(Number(o.reject_count)?'<div class="gdkv"><span>'+gT('拒收','Ditolak')+'</span><b style="color:#b3261e">'+o.reject_count+gT(' 次','x')+'</b></div>':'')+'</div>'
   // 下载 / 上传按钮只在电脑横屏工作台显示，手机竖屏不显示（待开发第 10、26 行）
   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(S._desk?gdBtn(gT('下载明细','Unduh rincian'),'gdRin('+o.id+')')+(c.ops&&o.stage==='open'?gdBtn(gT('上传 Excel','Upload Excel'),"document.getElementById('gdup').click()")+'<input type="file" id="gdup" accept=".xlsx" style="display:none" onchange="gdUp(this)">':'')
-  +(o.stage!=='open'?gdBtn(gT('下载配货单','Unduh Surat Jalan'),'gdSlipPdf('+o.id+')')+gdBtn(gT('下载 DMS 调拨单','Unduh file DMS'),'gdDms('+o.id+')'):''):'')
+  +(o.stage==='cancelled'?gdBtn(gT('下载配货单','Unduh Surat Jalan'),'',false,true)+gdBtn(gT('下载 DMS 调拨单','Unduh file DMS'),'',false,true)
+   :o.stage!=='open'?gdBtn(gT('下载配货单','Unduh Surat Jalan'),'gdSlipPdf('+o.id+')')+gdBtn(gT('下载 DMS 调拨单','Unduh file DMS'),'gdDms('+o.id+')'):''):'')
+  // #130（12-15）：「下载 DMS 调拨单」右边灰色小字「取消此单」，只有仓库 + Victory、只在已锁定 / 仓库已确认
+  +(c.cancel?'<a href="javascript:void(0)" onclick="gdCancelDlg()" class="small" style="color:#8a8a85;align-self:center;text-decoration:underline">'+gT('取消此单','Batalkan pesanan')+'</a>':'')
   +(c.ship?gdBtn(gT('⑤ 货品发出','⑤ Kirim'),'S.gd.sh={c:\'Central Cargo\'};render()',1):'')+(c.courier&&!G.sh?gdBtn(gT('改快递信息','Ubah kurir'),'S.gd.sh={c:S.gd.d.order.courier||\'Central Cargo\',edit:1};render()'):'')+'</div></div>';
  if(G.up)h+=gdUpUI();
  if(G.sh)h+=gdShipUI();
@@ -3060,7 +3078,7 @@ function fillDlg(kind){var zh=L==='zh',G=S.gd||{},me=((G.data||{}).me||{}).r||{}
  var sel=function(id,opts,v){return '<select id="'+id+'" class="gdi" style="width:100%">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';};
  var mo=ms.map(function(m){return [m,m];});
  var third=kind==='fillPo'?'<label class="fl">PO</label>'+sel('fd_x',[['',zh?'全部 PO':'Semua PO']],'')
-  :'<label class="fl">'+(zh?'轮次':'Putaran')+'</label>'+sel('fd_r',[['',zh?'全部轮次':'Semua putaran']],'')+'<label class="fl">'+(zh?'门店':'Toko')+'</label>'+sel('fd_x',[['',zh?'我能看到的全部门店':'Semua toko yang bisa saya lihat']],'');
+  :'<label class="fl">'+(zh?'轮次':'Putaran')+'</label>'+sel('fd_r',[['',zh?'全部轮次':'Semua putaran']],'')+'<div id="fd_none" class="small muted" style="display:none;margin-top:4px">'+(zh?'这几个月没有补货轮次，请换月份':'Tidak ada putaran di bulan ini, silakan ganti bulan')+'</div><label class="fl">'+(zh?'门店':'Toko')+'</label>'+sel('fd_x',[['',zh?'我能看到的全部门店':'Semua toko yang bisa saya lihat']],'');
  var m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px';
  m.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:0"><b>'+(kind==='fillPo'?(zh?'下载满足率 · 仓库订货':'Unduh fill rate · Order gudang'):(zh?'下载满足率 · 门店补货':'Unduh fill rate · Replenishment toko'))+'</b>'
   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div><label class="fl">'+(zh?'从':'Dari')+'</label>'+sel('fd_a',mo,X.from||cur)+'</div><div><label class="fl">'+(zh?'到':'Sampai')+'</label>'+sel('fd_b',mo,X.to||cur)+'</div></div>'+third
@@ -3072,9 +3090,12 @@ function fillDlg(kind){var zh=L==='zh',G=S.gd||{},me=((G.data||{}).me||{}).r||{}
    gdCall('poNos',[a,b],function(r){if(!document.body.contains(x))return;x.innerHTML='<option value="">'+(zh?'全部 PO':'Semua PO')+'</option>'+(r||[]).map(function(p){return '<option value="'+esc(p.no)+'"'+(p.no===keep?' selected':'')+'>'+esc(p.no)+' · '+(zh?'确认于 ':'konfirmasi ')+esc(p.d)+'</option>';}).join('');x.disabled=false;},function(){x.disabled=false;});};
   document.getElementById('fd_a').onchange=poLoad;document.getElementById('fd_b').onchange=poLoad;poLoad();}
  else{var wR=X.round||'',wS=X.store||'',all0='<option value="">'+(zh?'我能看到的全部门店':'Semua toko yang bisa saya lihat')+'</option>',rAll='<option value="">'+(zh?'全部轮次':'Semua putaran')+'</option>',
-   rs=document.getElementById('fd_r'),xs=document.getElementById('fd_x'),
+   rs=document.getElementById('fd_r'),xs=document.getElementById('fd_x'),first=!X.from,
    stLoad=function(keepR){var a=document.getElementById('fd_a').value,b=document.getElementById('fd_b').value,kr=keepR?(rs.value||wR):'',ks=xs.value||wS;wR='';wS='';rs.disabled=true;xs.disabled=true;
     gdCall('fillOpts',[a,b,kr?Number(kr):0],function(r){if(!document.body.contains(xs))return;r=r||{};
+     // #117（12-15）：第一次打开、没记住上次的月份时，「从」默认最近一轮所在月份（到 = 当月）
+     if(first){first=false;var fa=document.getElementById('fd_a');if(r.last&&r.last<a&&[].some.call(fa.options,function(o){return o.value===r.last})){fa.value=r.last;stLoad(keepR);return;}}
+     document.getElementById('fd_none').style.display=(r.rounds||[]).length?'none':'';
      rs.innerHTML=rAll+(r.rounds||[]).map(function(x){return '<option value="'+x.id+'"'+(String(x.id)===String(kr)?' selected':'')+'>'+(zh?'第 '+x.id+' 轮 · ':'Putaran '+x.id+' · ')+esc(x.d)+'</option>';}).join('');
      xs.innerHTML=all0+(r.stores||[]).map(function(o){return '<option value="'+esc(o.store_id)+'"'+(o.store_id===ks?' selected':'')+'>'+esc(o.store_name)+' · '+esc(o.store_id)+'</option>';}).join('');
      rs.disabled=false;xs.disabled=false;},function(){rs.disabled=false;xs.disabled=false;});};
@@ -3120,7 +3141,7 @@ function gdPoUI(){var G=S.gd,P=G.pd,h='<div style="margin:0 0 10px"><a href="jav
    +((R.missing||[]).length?'<br><b style="color:#b3261e">'+gT('没导入 ','Tidak diimpor ')+R.missing.length+gT(' 个：',' SKU: ')+'</b>'+gT('条码 ','barcode ')+R.missing.map(esc).join(', ')+gT(' 不在商品资料里，请先让 Soraya 加进 SKU Master，再重新上传这份回传。',' belum ada di SKU Master. Minta Soraya menambahkan, lalu unggah ulang balasan ini.'):'')
    +((R.over||[]).length?'<br><b style="color:#b3261e">'+R.over.length+gT(' 个 SKU 经销商确认超过订货 110%：',' SKU konfirmasi distributor > 110% PO: ')+'</b>'+R.over.map(function(x){return esc(x.name)+gT('（订 ',' (PO ')+gdN(x.ord)+gT('，确认 ',', konfirmasi ')+gdN(x.conf)+'）';}).join('；')+gT('，请先和经销商核对。','. Cek dulu dengan distributor.'):'')
    +' <a href="javascript:void(0)" onclick="S.gd.retMsg=null;render()" style="color:#555">'+gT('知道了','OK')+'</a></div>';}
- var arrInvs=invs.filter(function(i){return !i.deleted_at&&!(P.arrivals||[]).some(function(a){return !a.void_at&&String(a.inv_id)===String(i.id)});});
+ var arrInvs=invs.filter(function(i){return !i.deleted_at&&gdInvLeft(i,P.arrivals).some(function(x){return x.qty>0});});   // #146：一张发票可分几次到仓，没到齐的还能再登记
  var edit=c.edit,arrSec=['returned','arrived'].indexOf(st)>=0&&wh,arrOn=arrSec&&arrInvs.length>0;
  var money2=money,F=gdFilt('po'+p.id,ls,function(rows){S.gd.poRows=rows.map(function(l){return l.code});return '<span id="gdposum" class="gdsum">'+gdPoSumTxt(rows)+'</span>';});
  h+=gdSec(gT('明细','Rincian'),fillOn?gT('满足率 = 已到 ÷ 订货数（仓库经理确认的数）。超过 110% 或没下单却到货：登记完马上标红；低于 80%：PO 完结后标黄。','Pemenuhan = datang ÷ qty PO. > 110% atau tanpa PO: merah; < 80%: kuning setelah selesai.'):'')+F.bar;
@@ -3167,10 +3188,24 @@ function gdInvDel(id){var P=S.gd.pd,i=(P.invs||[]).find(function(x){return x.id=
  else if(!confirm(gT('删除「'+nm+'」这份回传？删除后可以重新上传。','Hapus balasan "'+nm+'"? Bisa diunggah ulang.')))return;
  gdCall('poInvDel',[S.gd.po,id,why.trim()],function(r){toast(r.voided?gT('已删除，撤销到货 '+r.pcs+' 件','Dihapus, '+r.pcs+' pcs dibatalkan'):gT('已删除','Dihapus'));S.gd.arrInv='';gdPoOpen(S.gd.po);});}
 function gdInvSet(id){var v=prompt(gT('发票号','No. invoice'));if(!v)return;gdCall('poInvSet',[S.gd.po,id,v],function(){gdPoOpen(S.gd.po);});}
-function gdArrFill(){var G=S.gd,i=(G.pd.invs||[]).find(function(x){return String(x.id)===String(G.arrInv)});if(!i)return toast(gT('先选发票','Pilih invoice dulu'));G.arr={};i.lines.forEach(function(x){G.arr[x.code]=x.qty;});render();}
+// #146（12-15）：这张发票还差多少没到（发票数 − 已登记到仓，作废的不算）
+function gdInvLeft(i,arrs){var got={};(arrs||[]).forEach(function(a){if(!a.void_at&&String(a.inv_id)===String(i.id))(a.lines||[]).forEach(function(x){got[x.code]=(got[x.code]||0)+(Number(x.qty)||0);});});
+ return (i.lines||[]).map(function(x){return {code:x.code,qty:Math.max(0,(Number(x.qty)||0)-(got[x.code]||0))};});}
+function gdArrFill(){var G=S.gd,i=(G.pd.invs||[]).find(function(x){return String(x.id)===String(G.arrInv)});if(!i)return toast(gT('先选发票','Pilih invoice dulu'));G.arr={};gdInvLeft(i,G.pd.arrivals).forEach(function(x){if(x.qty>0)G.arr[x.code]=x.qty;});render();}
 function gdPoArrive(){var G=S.gd;if(!G.arrInv)return toast(gT('先选是哪张发票的货','Pilih invoice dulu'));var items=Object.keys(G.arr||{}).map(function(k){return {code:k,qty:Number(G.arr[k])}}).filter(function(x){return x.qty>0});if(!items.length)return toast(gT('在「本次到货」填数量','Isi kolom "datang kali ini"'));
  gdCall('poArrive',[G.po,G.arrInv||null,(document.getElementById('gddms')||{}).value||'',items],function(){toast('OK');G.arr={};gdPoOpen(G.po);});}
-function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?')))return;gdCall('poClose',[S.gd.po],function(){gdPoOpen(S.gd.po);});}
+function gdPoClose(){if(!confirm(gT('确定完结这张 PO？','Tutup PO ini?')))return;gdCall('poClose',[S.gd.po],function(r){if(r&&r.ok===false&&r.short)return gdPoShort(r.short);gdPoOpen(S.gd.po);});}
+// #146（12-15）：有商品到的比发票少 → 提醒差几件；后面还有货会到就先别完结；确定不会再来，写原因才能完结（原因记进 PO 记录）
+function gdPoShort(list){var zh=L==='zh',m=document.createElement('div');m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px';
+ m.innerHTML='<div class="card" style="max-width:520px;width:100%;margin:0;max-height:85vh;overflow:auto"><b>'+gT('有商品到的比发票少','Ada barang yang datang kurang dari invoice')+'</b>'
+  +'<div class="small" style="margin:8px 0;color:#b3261e">'+gT('如果后面还有货会到，先不要完结，等到齐再点。','Kalau masih ada barang yang akan datang, jangan ditutup dulu; tunggu lengkap baru klik.')+'</div>'
+  +'<table class="dtbl"><tr><th>'+gT('发票','Invoice')+'</th><th>'+gT('商品','Produk')+'</th><th class="r">'+gT('发票数','Invoice')+'</th><th class="r">'+gT('已到','Datang')+'</th><th class="r">'+gT('差','Kurang')+'</th></tr>'
+  +list.map(function(x){return '<tr><td>'+esc(x.inv)+'</td><td>'+esc(x.name)+'<div class="small muted">'+esc(x.code)+'</div></td><td class="r">'+gdN(x.inv_qty)+'</td><td class="r">'+gdN(x.arr_qty)+'</td><td class="r" style="color:#b3261e">'+gdN(x.diff)+'</td></tr>';}).join('')+'</table>'
+  +'<label class="fl" style="margin-top:10px">'+gT('确定不会再来（例如经销商少发），写原因：','Yakin tidak akan datang lagi (mis. distributor kirim kurang), tulis alasan:')+'</label><input class="gdi" id="gdps_why" style="width:100%" placeholder="'+gT('例如：经销商确认少发，不再补','Contoh: distributor konfirmasi kurang kirim, tidak dikirim lagi')+'">'
+  +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="gdb" id="gdps_no">'+gT('先不完结','Jangan tutup dulu')+'</button><button class="gdb y" id="gdps_ok">'+gT('写了原因，完结','Tutup dengan alasan')+'</button></div></div>';
+ document.body.appendChild(m);var close=function(){m.remove();};m.onclick=function(e){if(e.target===m)close();};document.getElementById('gdps_no').onclick=close;
+ document.getElementById('gdps_ok').onclick=function(){var w=document.getElementById('gdps_why').value.trim();if(!w)return toast(gT('先写原因','Tulis alasan dulu'));
+  gdCall('poClose',[S.gd.po,w],function(r){if(r&&r.ok===false)return toast(gT('请刷新再试','Muat ulang lalu coba lagi'));close();toast('OK');gdPoOpen(S.gd.po);},function(e){gdErr(e);});};}
 // 密码框加「眼睛」：点一下显示密码，再点一下隐藏（LK Hub / LK Toko 共用，2026-11-20）
 (function(){
  var EYE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
