@@ -2037,7 +2037,7 @@ function fCards(){var zh=L==='zh',c=fLoad('cards','cards',[]),w=fWait(c);if(w)re
   cd.files.forEach(function(f){h+='<div style="border-top:1px solid #f0f0ec;margin-top:8px;padding-top:8px;font-size:calc(13px*var(--fz,1))"><div class="muted" style="font-size:calc(12px*var(--fz,1))">'+esc(zh?f.zh:f.id)+'</div>'
    +'<div>'+fzh('已到 ','s/d ')+'<b>'+esc(f.upTo||'—')+'</b> <span class="muted">· '+esc(f.lastBy||'—')+'</span></div>'
    +'<div>'+fzh('下次传：','Berikut: ')+'<b>'+esc(f.next)+'</b></div>'+(f.missing&&f.missing.length?'<div style="color:#c62828">'+fzh('缺 ','Kurang ')+esc(f.missing.join('、'))+'</div>':'')+'</div>';});
-  if(fp.pettyFin)h+='<button class="btn" style="margin-top:auto;padding:9px" onclick="fUpPick(\''+cd.entry+'\')">'+(S.fUpIng&&S.fUpIng.indexOf(cd.entry)===0?fzh('上传中… ','Mengunggah… ')+esc(S.fUpIng.split(' ')[1]):fzh('上传文件','Upload file'))+'</button>';
+  if(fp.pettyFin)h+='<div style="flex:1 0 12px"></div><button class="btn" style="margin-top:0;padding:9px" onclick="fUpPick(\''+cd.entry+'\')">'+(S.fUpIng&&S.fUpIng.indexOf(cd.entry)===0?fzh('上传中… ','Mengunggah… ')+esc(S.fUpIng.split(' ')[1]):fzh('上传文件','Upload file'))+'</button>';
   ((S.fUpRes||{})[cd.entry]||[]).forEach(function(r){h+=fUpMsg(r);});
   h+='<div class="small" style="margin-top:6px;text-align:right"><span class="muted" style="cursor:pointer;text-decoration:underline" onclick="S.fLog=\''+cd.entry+'\';render()">'+fzh('上传记录','Riwayat upload')+'</span></div></div>';});
  h+='</div>';
