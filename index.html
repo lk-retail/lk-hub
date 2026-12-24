@@ -121,6 +121,7 @@ body.desk main{max-width:1600px}
 .dtbl th{vertical-align:middle;line-height:1.3}
 .dtbl td{line-height:1.45}
 .dtbl th.nw,.dtbl td.nw{white-space:nowrap}
+body.desk .opd{table-layout:fixed}body.desk .opd th,body.desk .opd td{overflow-wrap:break-word;padding-left:10px;padding-right:6px}body.desk .opd th{white-space:normal;vertical-align:bottom}.opd tbody{cursor:pointer}.opd tbody.opx{cursor:default}.opd td{vertical-align:top;border-bottom:1px solid #e4e4e0}.opd td.opp{border-bottom:0}.opd tr:last-child td.opp{border-bottom:1px solid #e4e4e0}.opd tr+tr td.opp{padding-top:0}.opd .nb{white-space:nowrap}
 /* 手机：没有滑动框的表格整张放进左右滑动，不撑破屏幕（每日差额、货品表格各有自己的滑动，不动） */
 body:not(.desk) .card:has(>table.dtbl):not(.fgrid):not(.gdtw){overflow-x:auto!important}
 /* 数字卡片：数字等宽、字重统一，不再特粗 */
@@ -267,22 +268,69 @@ function run(fn,args,ok,fail){var onFail=function(e){if(String(e).indexOf('SESSI
 var OFF=0;function nowStr(){var d=new Date(Date.now()+OFF);function p(n){return(n<10?'0':'')+n}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
 
 // ================= media store (IndexedDB) + upload queue =================
-var DB;function idb(cb){if(DB)return cb(DB);var r=indexedDB.open('lkcheck',1);r.onupgradeneeded=function(){r.result.createObjectStore('m')};r.onsuccess=function(){DB=r.result;cb(DB)};}
-function mput(id,val){idb(function(db){db.transaction('m','readwrite').objectStore('m').put(val,id)});}
-function mget(id,cb){idb(function(db){var q=db.transaction('m').objectStore('m').get(id);q.onsuccess=function(){cb(q.result)}})}
-function mdel(id){idb(function(db){db.transaction('m','readwrite').objectStore('m').delete(id)})}
-// media registry in draft: S.v.media[id]={name,mime,url}
+// #194（12/24）：手机把存储断开（切 App、锁屏、内存不够）后自动重连一次再做；打不开、没反应（4 秒）也算失败，走 bad，不会一直等
+var DB=null;function idbReset(db){if(!db||DB===db)DB=null;}
+function idb(cb,bad){if(DB)return cb(DB);var fin=0,no=function(){if(!fin){fin=1;if(bad)bad();}},r;try{r=indexedDB.open('lkcheck',1);}catch(e){return no();}
+ r.onupgradeneeded=function(){r.result.createObjectStore('m')};r.onerror=no;r.onblocked=no;setTimeout(no,4000);
+ r.onsuccess=function(){var db=r.result;if(fin){try{db.close()}catch(e){}return;}fin=1;db.onclose=function(){idbReset(db)};db.onversionchange=function(){try{db.close()}catch(e){}idbReset(db)};DB=db;cb(db);};}
+function idbDo(mode,fn,ok,bad){var n=0;(function go(){idb(function(db){var fin=0,tm,x,q,again=function(){if(fin)return;fin=1;clearTimeout(tm);if(DB===db){try{db.close()}catch(e){}idbReset(db);}if(n++<1)go();else if(bad)bad();},done=function(){if(fin)return;fin=1;clearTimeout(tm);if(ok)ok(q.result);};
+  try{x=db.transaction('m',mode);q=fn(x.objectStore('m'));}catch(e){return again();}
+  tm=setTimeout(again,4000);x.onabort=again;x.onerror=again;if(mode==='readonly')q.onsuccess=done;else x.oncomplete=done;},bad);})();}
+function mput(id,val,bad){idbDo('readwrite',function(o){return o.put(val,id)},null,bad);}
+function mget(id,cb,bad){idbDo('readonly',function(o){return o.get(id)},cb,bad);}
+function mdel(id){idbDo('readwrite',function(o){return o.delete(id)});}
+// 上传的保底：照片用页面里显示小图的那份（S.thumbs），录音在 AMEM 留一份、传完就删。手机存储读不到就用这一份
+var AMEM={},RWAIT={};function memOf(id){return (S.thumbs||{})[id]||AMEM[id]||'';}
+// 手机存储存不进去：记 mem，页面提示「正在上传，请不要关闭页面」
+function mkeep(id,val){var v=S.v;mput(id,val,function(){var m=v&&v.media[id];if(m&&!m.url){m.mem=1;if(S.v===v){saveDraft();softRender();}}});}
+// media registry in draft: S.v.media[id]={name,mime,url,fail,mem,lost}（lost = 手机里和页面里都没有了，要重拍 / 重录）
 var busy=false,inflight={};
 // 上传队列：最多同时传 2 个；失败第一次 3 秒后重试，之后 15 秒
 function pump(){if(busy||!S.v||!S.token||!S.v.visitId){setSync();return;}setSync();
- var ids=Object.keys(S.v.media).filter(function(k){return !S.v.media[k].url&&!inflight[k]});
+ var now=Date.now(),ids=Object.keys(S.v.media).filter(function(k){var m=S.v.media[k];return !m.url&&!m.lost&&!inflight[k]&&!(RWAIT[k]>now)});
  while(Object.keys(inflight).length<2&&ids.length)upOne(ids.shift());}
+// 传完 / 传失败时，这次检查可能已经退出（只在草稿里）或又重新打开（换了一份 S.v）：找到现在有效的那一份来记，不然回来会当成丢了
+function upV(v){if(S.v&&S.v.visitId===v.visitId)return S.v;var d=null;try{d=loadDraft();}catch(e){}return d&&d.visitId===v.visitId?d:null;}
+function upSave(c){if(c===S.v)saveDraft();else if(c)localStorage.setItem(DRAFT_KEY,JSON.stringify(c));}
 function upOne(id){var v=S.v,m=v.media[id];inflight[id]=1;
- mget(id,function(data){if(!data){delete v.media[id];delete inflight[id];saveDraft();return pump();}
-  run('uploadFile',[S.token,v.visitId,m.name,m.mime,data.split(',')[1]],function(res){delete inflight[id];if(v.media[id])v.media[id].url=res.url;mdel(id);saveDraft();if(S.v===v&&!pending())upDone();if(document.getElementById('subBtn'))render();pump();},
-   function(e){delete inflight[id];var f=0;if(v.media[id]){f=v.media[id].fail=(v.media[id].fail||0)+1;saveDraft();}try{if(f===1)LKCAM.log('upload_fail','visit',String(e||'').slice(0,120),{store:v.storeId});}catch(x){}if(document.getElementById('upBox'))render();setTimeout(pump,f<=1?3000:15000);});});}
+ var send=function(data,mem){
+  if(mem&&!m.mem){m.mem=1;if(S.v===v){saveDraft();softRender();}}
+  run('uploadFile',[S.token,v.visitId,m.name,m.mime,data.split(',')[1]],function(res){delete inflight[id];var c=upV(v),wm=m.mem;if(c&&c.media[id]){c.media[id].url=res.url;delete c.media[id].mem;upSave(c);}delete AMEM[id];mdel(id);if(c&&S.v===c&&!pending())upDone();if(document.getElementById('subBtn')||wm)softRender();pump();},
+   function(e){delete inflight[id];var f=0,c=upV(v);if(c&&c.media[id]){f=c.media[id].fail=(c.media[id].fail||0)+1;upSave(c);}try{if(f===1)LKCAM.log('upload_fail','visit',String(e||'').slice(0,120),{store:v.storeId});}catch(x){}if(document.getElementById('upBox'))render();RWAIT[id]=Date.now()+(f<=1?2900:14900);setTimeout(pump,f<=1?3000:15000);});};
+ mget(id,function(data){if(data)return send(data);var x=memOf(id);if(x)return send(x,1);delete inflight[id];mLost(v,id,'missing');pump();},
+  function(){var x=memOf(id);if(x)return send(x,1);   // 存储连不上，页面里也没有（刷新过）：过一会再读，连着 3 次读不到才算丢
+   delete inflight[id];m.rf=(m.rf||0)+1;if(m.rf>=3)mLost(v,id,'unreadable');else{RWAIT[id]=Date.now()+2900;setTimeout(pump,3000);}pump();});}
+// ---- 丢了的照片 / 录音：不再悄悄去掉，在原来的位置提示重拍 / 重录 ----
+function mLive(ids){return (ids||[]).filter(function(id){var m=S.v&&S.v.media[id];return !(m&&m.lost)});}
+function recLive(key){var r=S.v.rec[key];return !!(r&&r.id&&mLive([r.id]).length);}
+/** 现在这份检查里真的用到的照片和录音（改了档位、勾了不用拍的不算），按页面顺序。k = 位置，st = 第几步 / 第几个 SKU */
+function mRefs(){var v=S.v,o=[],add=function(k,ids,st){(ids||[]).forEach(function(id){o.push({k:k,id:id,st:st})});};
+ add('selfie',v.startSelfieIds,-1);add('front',v.frontIds,-1);
+ if(v.type==='SPOT'){(v.items||[]).forEach(function(x,k){add('g_'+k,(v.answers['g_'+k]||{}).photoIds,k);add('p_'+k,(v.answers['p_'+k]||{}).photoIds,k);});add('outselfie',v.endSelfieIds,(v.items||[]).length);return o;}
+ var SC=[[1,['C.0']],[3,['A.1','A.2','A.3','A.4','A.5']],[4,['B.1']],[5,['B.3','B.4','B.5','B.6']],[6,['B.8']],[7,['C.1','C.3','C.4','C.5','C.7','C.6']],[8,['D.1','D.2','D.3','D.6']]];
+ SC.forEach(function(x){if(x[0]===7)add('rec1',v.rec.rec1&&[v.rec.rec1.id],7);
+  x[1].forEach(function(c){var it=item(c),a=v.answers[c]||{};if(!it||a.level==='NA')return;if(Number(it.photos)&&!a.skipPhoto)add(c,a.photoIds,x[0]);if(needBad(it,a))add('bad_'+c,a.badIds,x[0]);});
+  if(x[0]===7){add('rec2',v.rec.rec2&&[v.rec.rec2.id],7);add('group',v.groupIds,7);}});
+ if(cTrain().length)add('rec3',v.rec.rec3&&[v.rec.rec3.id],9);
+ otherFail().forEach(function(it){if(((v.fix||{})[it.code]||{}).action==='solved')add('fix_'+it.code,(v.answers['fix_'+it.code]||{}).photoIds,9);});
+ add('outselfie',v.endSelfieIds,10);return o;}
+function lostList(){return S.v&&S.v.visitId?mRefs().filter(function(x){var m=S.v.media[x.id];return m&&m.lost}):[];}
+function mDrop(v,id){var f=function(a){return (a||[]).filter(function(x){return x!==id})};['startSelfieIds','frontIds','endSelfieIds','groupIds'].forEach(function(p){if(v[p])v[p]=f(v[p])});
+ Object.keys(v.answers||{}).forEach(function(k){var a=v.answers[k];if(a.photoIds)a.photoIds=f(a.photoIds);if(a.badIds)a.badIds=f(a.badIds);});delete v.media[id];}
+function mLost(v,id,why){try{LKCAM.log('cam_lost','visit',why,{store:v.storeId,kind:id.charAt(0)==='a'?'audio':'photo'});}catch(e){}
+ if(S.v!==v||!v.media[id])return;   // 已经退出这次检查：回来继续时会再读一次
+ if(mRefs().some(function(x){return x.id===id}))v.media[id].lost=1;else mDrop(v,id);saveDraft();softRender();}
+// 正在打字时不重画（会丢光标），打完离开输入框再画
+function softRender(){var e=document.activeElement;if(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&document.getElementById('app').contains(e)){if(!S.sfR){S.sfR=1;e.addEventListener('blur',function(){S.sfR=0;setTimeout(render,0)},{once:true});}return;}render();}
+var LOST_CSS='border:2px solid #d93025;background:#fdecea;color:#b3261e;border-radius:10px;padding:12px;margin:6px 0;font-weight:700;cursor:pointer;line-height:1.45;font-size:calc(14px*var(--fz,1))';
+function lostPh(key,ids){return (ids||[]).filter(function(id){return mLive([id]).length===0}).map(function(id){return '<div class="lostBox" id="lost_'+id+'" role="button" style="'+LOST_CSS+'" onclick="snap(\''+key+'\','+(key==='selfie'||key==='outselfie'?1:0)+')">📷 '+(L==='zh'?'照片丢失，请重拍':'Foto hilang, foto ulang')+'</div>';}).join('');}
+function memTip(ids){return (ids||[]).some(function(id){var m=S.v.media[id];return m&&m.mem&&!m.url&&!m.lost})?'<div class="small memTip" style="color:#b06000;font-weight:700;margin-top:4px">'+(L==='zh'?'正在上传，请不要关闭页面':'Sedang upload, jangan tutup halaman')+'</div>':'';}
+/** 开始时拍的自拍、门头照：签到页回不去，丢了就放在当前页最上面 */
+function lostTop(){var v=S.v;return ['selfie','front'].map(function(k){var ids=v[PH[k]]||[];return lostPh(k,ids)?'<div class="card">'+photoBlock(k,t(k),1,k==='selfie',ids)+'</div>':'';}).join('');}
+/** 点提交时还有没补的：跳到第一个丢的位置 */
+function lostGo(){var l=lostList();if(!l.length)return false;var x=l[0],v=S.v;if(x.st>=0){if(v.type==='SPOT')v.idx=x.st;else v.step=x.st;}saveDraft();missClose();render();setTimeout(function(){var e=document.getElementById('lost_'+x.id);if(e)e.scrollIntoView({block:'center'});},30);return true;}
 setInterval(pump,20000);
-function pending(){return S.v?Object.keys(S.v.media).filter(function(k){return !S.v.media[k].url}).length:0;}
+function pending(){return S.v?Object.keys(S.v.media).filter(function(k){return !S.v.media[k].url&&!S.v.media[k].lost}).length:0;}
 // 提交页的上传状态框：已等几秒；超过 1 分钟给提示和「重新上传」；超过 2 分钟自动记一笔给管理层
 function upInfo(ok){var v=S.v,w=S.upT0?Math.round((Date.now()-S.upT0)/1000):0,f=0;Object.keys(v.media).forEach(function(k){f=Math.max(f,v.media[k].fail||0)});
  return {v:v.visitId,s:v.storeId,sn:v.storeName,t:v.type,w:w,f:f,net:(navigator.connection&&navigator.connection.effectiveType)||'',ok:ok?1:0};}
@@ -293,7 +341,7 @@ function upBox(){var n=pending(),zh=L==='zh';if(!n){S.upT0=0;S.up60=0;return '';
  var h='<div id="upBox" class="card warn"><b>'+(zh?'正在上传 '+n+' 个照片/录音 · 已等 <span id="upSec">'+w+'</span> 秒':'Sedang upload '+n+' foto/rekaman · <span id="upSec">'+w+'</span> detik')+'</b><div class="small" style="margin-top:4px">'+(zh?'传完就能提交，请不要关闭页面。':'Setelah selesai bisa langsung dikirim. Jangan tutup halaman.')+'</div>';
  if(w>=60)h+='<div class="small" style="margin-top:8px;color:#111">'+(zh?'网络较慢：换个位置（比如门口）或换个网络，再点：':'Internet lambat: pindah posisi (mis. dekat pintu) atau ganti jaringan, lalu ketuk:')+'</div><button class="back" style="margin:8px 0 0;font-size:calc(14px*var(--fz,1))" onclick="upRetry()">⟳ '+(zh?'重新上传':'Upload ulang')+'</button>';
  return h+'</div>';}
-function upRetry(){busy=false;inflight={};pump();toast(L==='zh'?'正在重新上传…':'Mengupload ulang…');}
+function upRetry(){busy=false;inflight={};RWAIT={};pump();toast(L==='zh'?'正在重新上传…':'Mengupload ulang…');}
 setInterval(function(){var e=document.getElementById('upSec');if(!e||!S.upT0)return;var w=Math.round((Date.now()-S.upT0)/1000);e.textContent=w;
  if(w>=60&&!S.up60){S.up60=1;render();}if(w>=120&&S.v&&!S.v.upStuck){S.v.upStuck={at:w};saveDraft();upLog(0);}},1000);
 function setSync(){var hb=document.getElementById('homeBtn');if(hb)hb.innerHTML=(S.v||S.mod)?'<button class="lang" style="color:#fff;border-color:#666" onclick="goHome()">‹ '+(L==='zh'?'首页':'Beranda')+'</button>':'';var e=document.getElementById('sync');if(!e)return;var n=pending();e.innerHTML=S.v&&(S.v.visitId||n)?(n?'<span class="warn">⟳ '+(S.v.visitId?t('uploading'):t('waitCheckin'))+' '+n+'</span>':'<span class="ok">✓ '+t('saved')+'</span>'):'';}
@@ -369,12 +417,12 @@ function takePhoto(tag,front,cb,album){var inp=document.createElement('input');i
    var fs=Math.max(16,Math.round(w/40));x.font='bold '+fs+'px Arial';var bh=(fs+6)*lines.length+10;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#FDCD17';
    lines.forEach(function(l,i){x.fillText(l,10,h-bh+fs+6+i*(fs+6))});
    var data=c.toDataURL('image/jpeg',0.8);var id='p'+Date.now()+Math.floor(Math.random()*1000);
-   mput(id,data);S.v.media[id]={name:tag.replace(/[^\w.-]+/g,'_')+'_'+id+'.jpg',mime:'image/jpeg'};S.thumbs[id]=data;saveDraft();pump();cb(id);phDone();};
+   S.v.media[id]={name:tag.replace(/[^\w.-]+/g,'_')+'_'+id+'.jpg',mime:'image/jpeg'};S.thumbs[id]=data;mkeep(id,data);saveDraft();pump();cb(id);phDone();};
   img.onerror=function(){phDone();toast(L==='zh'?'这张照片读不出来，请重拍一次':'Foto tidak terbaca, silakan foto ulang');try{LKCAM.log('cam_decode_fail','visit.'+String(tag||''),String(file.type||''),{type:String(file.type||''),kb:Math.round((file.size||0)/1024),cam:album?'album':(front?'front':'back'),via:inp._lkVia||'page'});}catch(e){}};
   img.src=URL.createObjectURL(file);};
  inp.click();}
 S.thumbs={};
-function thumbHtml(ids,key){return '<div class="thumbs">'+(ids||[]).map(function(id){var img=S.thumbs[id]?'<img src="'+S.thumbs[id]+'" onclick="zoom(\''+id+'\')">':'',ch=murl(id)?'':'<span style="position:absolute;left:4px;bottom:6px;line-height:normal">'+chip(id)+'</span>',x=key?'<span onclick="delPh(\''+key+'\',\''+id+'\')" style="position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:calc(15px*var(--fz,1));line-height:26px;text-align:center;cursor:pointer">✕</span>':'';return img?'<span style="position:relative;display:inline-block;line-height:0">'+img+ch+x+'</span>':chip(id);}).join('')+'</div>';}
+function thumbHtml(ids,key){return '<div class="thumbs">'+mLive(ids).map(function(id){var img=S.thumbs[id]?'<img src="'+S.thumbs[id]+'" onclick="zoom(\''+id+'\')">':'',ch=murl(id)?'':'<span style="position:absolute;left:4px;bottom:6px;line-height:normal">'+chip(id)+'</span>',x=key?'<span onclick="delPh(\''+key+'\',\''+id+'\')" style="position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:calc(15px*var(--fz,1));line-height:26px;text-align:center;cursor:pointer">✕</span>':'';return img?'<span style="position:relative;display:inline-block;line-height:0">'+img+ch+x+'</span>':chip(id);}).join('')+'</div>';}
 // 删掉一张照片（只删这一张，其他照片不动）
 function delPh(key,id){ask(L==='zh'?'删掉这张照片？删掉后可以重新拍。':'Hapus foto ini? Setelah dihapus bisa foto ulang.',function(){var p=PH[key],arr;if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];arr=b.badIds=(b.badIds||[]).filter(function(x){return x!==id});}else if(p){S.v[p]=(S.v[p]||[]).filter(function(x){return x!==id});}else{var a=S.v.answers[key]||{};a.photoIds=(a.photoIds||[]).filter(function(x){return x!==id});}
  var mm=S.v.media[id];if(mm&&!mm.url&&!inflight[id]){delete S.v.media[id];mdel(id);}saveDraft();render();},L==='zh'?'删除':'Hapus');}
@@ -383,7 +431,8 @@ function chip(id){var zh=L==='zh',m=S.v&&S.v.media[id]||{};if(m.url)return '<spa
 // ================= audio =================
 var REC=null;
 function recUI(key,min,max){var r=S.v.rec[key]||{};var html='<div class="card" id="rq_'+key+'"><h3>'+t(key)+'</h3>';
- if(r.id&&!REC)html+='<div class="ok">✓ '+t('recok')+' ('+Math.round(r.sec/60*10)/10+' '+t('minutes')+')</div><button class="btn btn2" onclick="recStart(\''+key+'\','+min+','+max+')">'+t('rerec')+'</button>';
+ if(r.id&&!REC&&!recLive(key))html+='<div class="lostBox" id="lost_'+r.id+'" role="button" style="'+LOST_CSS+'" onclick="recStart(\''+key+'\','+min+','+max+')">🎙 '+(L==='zh'?'录音丢失，请重录':'Rekaman hilang, rekam ulang')+'</div>';
+ else if(r.id&&!REC)html+=memTip([r.id])+'<div class="ok">✓ '+t('recok')+' ('+Math.round(r.sec/60*10)/10+' '+t('minutes')+')</div><button class="btn btn2" onclick="recStart(\''+key+'\','+min+','+max+')">'+t('rerec')+'</button>';
  else if(REC&&REC.key===key)html+='<div class="small" style="color:#b3261e;margin-bottom:6px">'+(L==='zh'?'录音时不要锁屏、不要切到别的 App，屏幕会保持常亮':'Selama merekam jangan kunci layar atau pindah ke aplikasi lain; layar akan tetap menyala')+'</div><div class="rec" id="rtime">'+Math.floor(recClock()/60)+':'+('0'+recClock()%60).slice(-2)+'</div><div class="row"><button class="btn btn2" onclick="recPause()" id="rpause">'+t('pause')+'</button><button class="btn" onclick="recStop()">'+t('stop')+'</button></div>';
  else html+='<button class="btn btnY" onclick="recStart(\''+key+'\','+min+','+max+')">● '+t('start')+'</button>';
  return html+'</div>';}
@@ -399,15 +448,15 @@ function recStart(key,min,max){if(REC||REC_BUSY)return;REC_BUSY=true;REC_TIMERS.
  // 录音被系统打断（锁屏、来电、切 App）：已录的部分照样保存，不白录
  st.getTracks().forEach(function(tk){tk.onended=function(){if(REC===me&&!me.stopping){me.sec=recClock();me.stopping=true;clearInterval(me.timer);try{if(me.paused)mr.resume();mr.stop();}catch(e){}toast(L==='zh'?'录音被打断了，已录的部分已保存；需要的话可以点「重录」':'Rekaman terputus; bagian yang sudah terekam tersimpan. Kalau perlu, ketuk "Rekam ulang"');}};});
  me.timer=setInterval(function(){if(REC!==me){clearInterval(me.timer);return;}me.sec=recClock();var e=document.getElementById('rtime');if(e)e.textContent=Math.floor(me.sec/60)+':'+('0'+me.sec%60).slice(-2);if(me.sec>=me.max*60)recStop(true);},500);REC_TIMERS.push(me.timer);
- mr.onstop=function(){clearInterval(me.timer);var b=new Blob(ch,{type:mr.mimeType||'audio/webm'});var fr=new FileReader();fr.onload=function(){var id='a'+Date.now();mput(id,fr.result);
-  S.v.media[id]={name:key+'_'+id+'.webm',mime:b.type.split(';')[0]};S.v.rec[key]={id:id,sec:me.sec};wakeOff(me);st.getTracks().forEach(function(tk){tk.stop()});if(REC===me)REC=null;saveDraft();pump();render();};fr.readAsDataURL(b);};
+ mr.onstop=function(){clearInterval(me.timer);var b=new Blob(ch,{type:mr.mimeType||'audio/webm'});var fr=new FileReader();fr.onload=function(){var id='a'+Date.now(),od=(S.v.rec[key]||{}).id;if(od&&S.v.media[od]&&S.v.media[od].lost)delete S.v.media[od];AMEM[id]=fr.result;
+  S.v.media[id]={name:key+'_'+id+'.webm',mime:b.type.split(';')[0]};S.v.rec[key]={id:id,sec:me.sec};mkeep(id,fr.result);wakeOff(me);st.getTracks().forEach(function(tk){tk.stop()});if(REC===me)REC=null;saveDraft();pump();render();};fr.readAsDataURL(b);};
  render();}).catch(function(){REC_BUSY=false;toast(t('micfail'))});}
 function recPause(){if(!REC)return;if(REC.paused){REC.mr.resume();REC.t0=Date.now();REC.paused=false;document.getElementById('rpause').textContent=t('pause');}else{REC.mr.pause();REC.acc+=Date.now()-REC.t0;REC.paused=true;document.getElementById('rpause').textContent=t('cont');}}
 function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!force&&REC.sec<REC.min*60){toast(t('tooshort')+' '+REC.min+' '+t('minutes'));return;}REC.stopping=true;clearInterval(REC.timer);if(REC.paused){REC.mr.resume();}REC.mr.stop();}
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER = '20261223210000';
+var APP_VER = '20261224110000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 // 同一页里点按钮后重画：保持页面和框内的滚动位置不动（换页才回顶部）
@@ -439,7 +488,7 @@ function deskTabs2(k){var zh=L==='zh',T=[],tab=function(lbl,on,click,off){return
 function opsDesk(list,isT,dd){var zh=L==='zh',X=S.opX=S.opX||{},v3=list.some(function(s){return s.v3;});   // #132：12/22 起没有打卡，人员按上班检查 / 下班问卷列，最后一列是离店锁门
  var col=function(l){return l==='red'?'#d93025':l==='yellow'?'#f0a500':'#1e8e3e';};
  var ppl=function(s,f){return s.people.length?s.people.map(f).join('<br>'):'<span class="muted">—</span>';};
- var h='<div class="card" style="padding:0;overflow:clip"><table class="dtbl"><thead><tr><th>'+(zh?'门店':'Toko')+'</th><th>'+(zh?'营业时间':'Jam')+'</th><th>'+(zh?'上班检查':'Cek Awal Shift')+'</th><th>'+(v3?(zh?'人员':'Staf'):(zh?'上班打卡':'Masuk'))+'</th><th>'+(zh?'下班问卷':'Laporan')+'</th><th>'+(v3?(zh?'离店锁门':'Kunci Toko'):(zh?'下班打卡':'Pulang'))+'</th><th>'+(zh?'区域主管':'AS')+'</th><th>'+(zh?'要跟进':'Perlu dicek')+'</th></tr></thead><tbody>';
+ var h='<div class="card" style="padding:0;overflow:clip"><table class="dtbl"><thead><tr><th>'+(zh?'门店':'Toko')+'</th><th>'+(zh?'营业时间':'Jam')+'</th><th>'+(zh?'上班检查':'Cek Awal Shift')+'</th><th>'+(v3?(zh?'人员':'Staf'):(zh?'上班打卡':'Masuk'))+'</th><th>'+(zh?'下班问卷':'Laporan')+'</th><th>'+(v3?(zh?'离店锁门':'Kunci Toko'):(zh?'下班打卡':'Pulang'))+'</th><th>'+(zh?'区域主管':'AS')+'</th><th>'+(zh?'需要跟进':'Perlu tindak lanjut')+'</th></tr></thead><tbody>';
  list.forEach(function(s){var b=s.buka,id=esc(s.id||s.name);
   h+='<tr onclick="S.opX[\''+id+'\']=!S.opX[\''+id+'\'];render()" style="cursor:pointer"><td style="border-left:4px solid '+col(s.lvl)+'"><b>'+esc(s.name)+'</b><div class="small muted">'+esc(s.id||'')+'</div></td><td class="small nw">'+(s.open?s.open+'–'+s.close:'—')+'</td>'
    +'<td class="small">'+(s.people.some(function(p){return p.cek;})?ppl(s,function(p){var c=p.cek;return c?c.time+(c.status==='ISSUE'?' <span style="color:#d93025">⚠</span>':' ✓'):'<span class="muted">—</span>';}):(b?b.time+(b.bad.length?' <span style="color:#d93025">✗</span>':' ✓'):'<span class="muted">—</span>'))+'</td>'
@@ -1271,8 +1320,8 @@ function rsnH(r){var zh=L==='zh';
  for(var i=0;i<PN_ZH.length;i++){if(r===PN_ZH[i][0]||r.indexOf(PN_ZH[i][0]+': ')===0)return PN_ZH[i][1]+(r.length>PN_ZH[i][0].length?' · '+r.slice(PN_ZH[i][0].length+2):'');}
  return r.replace(/^Koreksi: /,'补正：').replace(/^Tidak masuk tanpa izin/,'旷工（未请假）').replace(/pulang (\d+) mnt lebih awal/g,'提前 $1 分钟下班').replace(/terlambat (\d+) mnt/g,'迟到 $1 分钟').replace(/lebih awal (\d+) mnt/g,'提前 $1 分钟').replace(/tepat waktu/g,'准时')
   .replace(/\(shift (\d{1,2}:\d{2})/,'(班次 $1').replace(/^Absen Pulang/,'下班打卡').replace(/shift selesai (\d{1,2}:\d{2})/,'班次 $1 结束').replace(/absen pulang (\d+) mnt sesudah shift selesai/,'下班后 $1 分钟才打卡').replace(/^Absen /,'上班打卡 ').replace(/^Laporan Akhir Shift /,'下班卡 ').replace(/^Kondisi Toko /,'开店检查 ');}
-var OPS_F={NO_IN:['还没人打卡','Belum ada yang absen'],LATE:['人迟到','orang telat'],NO_BUKA:['没做开店检查','Cek buka belum'],BUKA_BAD:['开店检查有不合格','Cek buka ada yang kurang'],NO_DATA:['没交营业日报','Laporan Penutupan Harian belum dikirim'],NO_CEK:['人没做上班检查','orang belum Cek Awal Shift'],CEK_ISSUE:['人上班检查有改不了的问题','orang Cek Awal Shift ada masalah'],REP_CANNOT:['营业日报填不了','Laporan penutupan: tidak bisa isi'],FANS_OFF:['加粉总数和理论数对不上（参考）','Total pelanggan baru beda dengan perkiraan (referensi)'],IZIN_NONE:['人提前走没报备','orang pulang awal belum izin'],EARLY3:['人本月提前走 ≥3 次','orang pulang awal ≥3x bulan ini'],STORE_EARLY:['门店提前关门','Toko tutup lebih awal'],SHIFT_CHG:['人改了班次','orang ganti shift'],NO_OUT:['人没打下班卡','orang tanpa absen pulang'],QUAL:['反馈了质量问题','Ada laporan kualitas'],NO_SHIFT:['没填班次','Shift belum diisi'],NO_CEK_ANY:['还没人做上班检查','Belum ada Cek Awal Shift'],NO_SV:['人没交下班问卷','orang belum kirim Laporan Akhir Shift'],NO_KUNCI:['没拍离店锁门','Kunci Toko belum difoto']};
-function opsFlag(f,past){var zh=L==='zh',x=OPS_F[f.k]||[f.k,f.k],t=zh?x[0]:x[1];if(f.k==='CASH')t=(zh?'现金 ':'Tunai ')+rp(f.amount)+(zh?' 已 '+f.days+' 天没转':' belum disetor '+f.days+' hari');if(f.k==='NO_IN'&&past)t=zh?'这天没人打卡':'Tidak ada yang absen';if(f.k==='NO_CEK_ANY')t=f.came===0?(past?(zh?'这天没人上班':'Tidak ada staf masuk'):(zh?'还没人打卡上班':'Belum ada yang absen masuk')):f.came?(zh?'来了 '+f.came+' 人，都没做上班检查':f.came+' orang masuk, belum ada Cek Awal Shift'):past?(zh?'这天没人做上班检查':'Tidak ada Cek Awal Shift'):t;if(f.n)t=f.n+(zh?' ':' ')+t;var c=f.lvl==='red'?'#d93025;background:#fdecea':f.lvl==='yellow'?'#b06000;background:#fff4d6':'#5f6368;background:#f1f1ef';return '<span style="display:inline-block;font-size:calc(12px*var(--fz,1));padding:2px 8px;border-radius:999px;margin:4px 4px 0 0;color:'+c+'">'+esc(t)+'</span>';}
+var OPS_F={NO_IN:['还没人打卡','Belum ada yang absen'],LATE:['人迟到','orang telat'],NO_BUKA:['没做开店检查','Cek buka belum'],BUKA_BAD:['开店检查有不合格','Cek buka ada yang kurang'],NO_DATA:['没交营业日报','Laporan Penutupan Harian belum dikirim'],NO_CEK:['人没做上班检查','orang belum Cek Awal Shift'],CEK_ISSUE:['人报了店里解决不了的问题','orang lapor masalah yang tidak bisa diatasi toko'],REP_CANNOT:['营业日报填不了','Laporan penutupan: tidak bisa isi'],IZIN_NONE:['人提前走没报备','orang pulang awal belum izin'],EARLY3:['人本月提前走 ≥3 次','orang pulang awal ≥3x bulan ini'],STORE_EARLY:['门店提前关门','Toko tutup lebih awal'],SHIFT_CHG:['人改了班次','orang ganti shift'],NO_OUT:['人没打下班卡','orang tanpa absen pulang'],QUAL:['店员反馈产品质量问题','Staf lapor masalah kualitas produk'],NO_SHIFT:['没填营业时间','Jam buka belum diisi'],NO_CEK_ANY:['还没人做上班检查','Belum ada Cek Awal Shift'],NO_SV:['人没交下班问卷','orang belum kirim Laporan Akhir Shift'],NO_KUNCI:['没拍离店锁门','Kunci Toko belum difoto']};
+function opsFlag(f,past,row){var zh=L==='zh',x=OPS_F[f.k]||[f.k,f.k],t=zh?x[0]:x[1];if(f.k==='CASH'){var cs=String(f.since||'').split('-');t=cs.length===3?(zh?Number(cs[1])+'/'+Number(cs[2])+' 起现金 '+rp(f.amount)+' 没转':'Tunai '+rp(f.amount)+' belum disetor sejak '+Number(cs[2])+'/'+Number(cs[1])):(zh?'现金 '+rp(f.amount)+' 没转':'Tunai '+rp(f.amount)+' belum disetor');}if(f.k==='NO_IN'&&past)t=zh?'这天没人打卡':'Tidak ada yang absen';if(f.k==='NO_CEK_ANY')t=f.came===0?(past?(zh?'这天没人上班':'Tidak ada staf masuk'):(zh?'开门后一直没人打卡':'Belum ada absen sejak buka')):f.came?(zh?'来了 '+f.came+' 人，都没做上班检查':f.came+' orang masuk, belum ada Cek Awal Shift'):past?(zh?'这天没人做上班检查':'Tidak ada Cek Awal Shift'):t;if(f.n)t=f.n+(zh?' ':' ')+t;var c=f.lvl==='red'?'#d93025;background:#fdecea':f.lvl==='yellow'?'#b06000;background:#fff4d6':'#5f6368;background:#f1f1ef';return '<span style="display:'+(row?'block;width:fit-content;padding:2px 8px;border-radius:6px;margin:0 0 5px':'inline-block;padding:2px 8px;border-radius:999px;margin:4px 4px 0 0')+';font-size:calc(12px*var(--fz,1));line-height:1.4;color:'+c+'">'+esc(t)+'</span>';}
 // 区域按钮在左、月份下拉在右（2026-11-19）
 function regMon(regs,months,cur,fn,dl,mid){var r=sdRegBar(regs).replace('margin:0 0 10px','margin:0'),zh=L==='zh';
  var sel='<select onchange="'+fn+'(this.value)" style="width:auto;margin:0;padding:7px 10px;border-radius:999px;font-size:calc(13px*var(--fz,1));background:#fff">'+months.slice().reverse().map(function(m){return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+ymLbl(m)+'</option>';}).join('')+'</select>';
@@ -1534,7 +1583,7 @@ function opsDay(ld){var zh=L==='zh',dt=S.opD||'',k='opsT_'+dt,d=(S.sd||{})[k];
  if(!d.ok)return opsNo(d);
  var noT=function(l){return !S.sdR&&(d.regs||[]).length>1?l.filter(function(x){return x.region!=='Test';}):sdFilter(l);};   // #191：演示店只在选「演示店」时出现，不算进全部
  var v3=d.date>='2026-12-22',list=noT(d.list),lost=noT(d.lost||[]),bad=list.filter(function(s){return s.lvl!=='ok';}),ok=list.filter(function(s){return s.lvl==='ok';}),isT=d.date===d.today;
- var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'+sdRegBar(d.regs).replace('margin:0 0 10px','margin:0')+'<span class="drg">'+dlBox('opD1',d.date,'dri',{max:d.today,on:'S.opD=this.value;render()'})+'</span><span class="small muted">'+(zh?list.length+' 家店 · '+bad.length+' 家要跟进':list.length+' toko · '+bad.length+' perlu dicek')+'</span></div>';
+ var h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px">'+sdRegBar(d.regs).replace('margin:0 0 10px','margin:0')+'<span class="drg">'+dlBox('opD1',d.date,'dri',{max:d.today,on:'S.opD=this.value;render()'})+'</span><span class="small muted">'+(zh?list.length+' 家店 · '+bad.length+' 家需要跟进':list.length+' toko · '+bad.length+' toko perlu tindak lanjut')+'</span></div>';
  if(d.date<'2026-11-24')h+='<div class="guide" style="margin-bottom:10px">'+(zh?'LK Toko 11/24 门店才正式开始用（西区），这天之前门店没有打卡数据，下面显示「没人打卡」是正常的。':'LK Toko mulai dipakai 24/11. Sebelum itu belum ada data absen, jadi "tidak ada absen" di bawah ini normal.')+'</div>';
  var lo=lost.length?'<div class="card small"><b>'+(zh?'打了卡，但认不出在哪家店':'Sudah absen, tapi lokasi toko tidak terbaca')+'</b><div style="margin-top:4px">'+lost.map(function(p){return '<span onclick="'+opsWho(p,d.date)+'" style="cursor:pointer">'+esc(p.name)+(p.gin?' '+p.gin:'')+'</span>';}).join(' · ')+'</div><div class="muted" style="margin-top:4px">'+(zh?'打卡的位置离所有门店都超过 300 米；还没在 LK 门店交过东西':'Lokasi absen lebih dari 300 m dari semua toko; belum kirim apa pun di LK Toko')+'</div></div>':'';
  if(S._desk)return h+(v3?opsDesk3:opsDesk)(bad.concat(ok),isT,d.date)+lo;
@@ -1610,16 +1659,19 @@ function opsV(p,s){return p.sv?opsLk('survey',p.svId,opsTm(p.sv)+' ✓'):s.past?
 function opsRp(s){var d=s.data;return d?opsLk('report',d.id,opsTm(d.time)+(d.cannot?' '+oz('填不了','tidak bisa isi'):' ✓'),d.cannot?'#b3261e':'')+'<div class="small muted">'+esc(d.name)+'</div>':s.past&&s.people.length?'<b style="color:#b3261e">'+oz('没交','Belum')+'</b>':OPS_G;}
 function opsKu(s){var k=s.kunci;return k?opsLk('kunci',k.id,opsTm(k.time)+' ✓')+'<div class="small muted">'+esc(k.name)+'</div>':s.past&&s.people.length?'<b style="color:#b3261e">'+oz('没拍','Belum')+'</b>':OPS_G;}
 function opsSup(p){return p.sup?' <span style="font-size:calc(11px*var(--fz,1));background:#fff1be;border-radius:4px;padding:0 5px">'+oz('支援','Bantuan')+'</span>':'';}
-/** 电脑：一家店一行；人名、上班打卡、上班检查、下班问卷同一行对齐 */
-function opsDesk3(list,isT,dd){var X=S.opX=S.opX||{},col=function(l){return l==='red'?'#d93025':l==='yellow'?'#f0a500':'#1e8e3e';},H=[oz('门店','Toko'),oz('上班的人','Staf masuk'),oz('上班打卡','Absen masuk'),'① '+oz('上班检查','Cek Awal Shift'),'② '+oz('下班问卷','Akhir Shift'),'③ '+oz('营业日报','Laporan Harian'),'④ '+oz('离店锁门','Kunci Toko'),oz('要跟进','Perlu dicek')];
- var h='<div class="card" style="padding:0;overflow:clip"><table class="dtbl"><thead><tr>'+H.map(function(x){return '<th class="nw">'+x+'</th>';}).join('')+'</tr></thead><tbody>';
- list.forEach(function(s){var id=esc(s.id),P=s.people,ps=function(f){return P.length?P.map(function(p){return '<div style="white-space:nowrap;min-height:1.6em">'+f(p,s)+'</div>';}).join(''):OPS_G;};
-  h+='<tr onclick="S.opX[\''+id+'\']=!S.opX[\''+id+'\'];render()" style="cursor:pointer;vertical-align:top"><td style="min-width:190px;border-left:4px solid '+col(s.lvl)+'"><b>'+esc(s.name)+'</b><div class="small muted">'+id+(s.sup?' · '+esc(s.sup):'')+'</div>'+(s.open?'<div class="small muted">'+s.open+'–'+s.close+'</div>':'')+'</td>'
-   +'<td>'+(P.length?ps(function(p){return '<span onclick="'+opsWho(p,dd)+'" style="cursor:pointer">'+esc(p.name)+'</span>'+opsSup(p);}):'<span class="muted">'+(s.past?oz('这天没人上班','Tidak ada staf masuk'):oz('还没人打卡','Belum ada absen'))+'</span>')+'</td>'
-   +'<td>'+ps(function(p){return p.gin||OPS_G;})+'</td><td>'+ps(opsC)+'</td><td>'+ps(opsV)+'</td><td class="nw">'+opsRp(s)+'</td><td class="nw">'+opsKu(s)+'</td>'
-   +'<td>'+(s.flags.length?s.flags.map(function(f){return opsFlag(f,s.past);}).join(''):'<span style="color:#1e8e3e">✓</span>')+'</td></tr>';
-  if(X[s.id])h+='<tr><td colspan="8" style="background:#fafaf8;padding:10px 14px">'+opsCard3(s,isT,dd)+'</td></tr>';});
- return h+'</tbody></table></div><div class="small muted" style="margin-top:6px">'+oz('点时间看交的内容和照片；点人名看这个人的记录；点一行看现金和店员反馈','Klik jam untuk lihat isi & foto; klik nama untuk riwayat staf; klik baris untuk tunai & laporan staf')+'</div>';}
+/** 电脑：一家店一块，每个人占一行（打卡、上班检查、下班问卷对齐）；列宽固定、四项一样宽，名字长了换行，小屏也不超出页面（#195，R340） */
+function opsDesk3(list,isT,dd){var X=S.opX=S.opX||{},col=function(l){return l==='red'?'#d93025':l==='yellow'?'#f0a500':'#1e8e3e';},H=[oz('门店','Toko'),oz('上班的员工','Staf masuk'),oz('上班打卡','Absen masuk'),'① '+oz('上班检查','Cek Awal Shift'),'② '+oz('下班问卷','Akhir Shift'),'③ '+oz('营业日报','Laporan Harian'),'④ '+oz('离店锁门','Kunci Toko'),oz('需要跟进','Perlu tindak lanjut')],W=[17,15,7.5,10.25,10.25,10.25,10.25,19.5];
+ var h='<div class="card" style="padding:0;overflow:clip"><table class="dtbl opd"><colgroup>'+W.map(function(w){return '<col style="width:'+w+'%">';}).join('')+'</colgroup><thead><tr>'+H.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead>';
+ list.forEach(function(s){var id=esc(s.id),P=s.people,n=Math.max(1,P.length),rs=n>1?' rowspan="'+n+'"':'';
+  h+='<tbody onclick="S.opX[\''+id+'\']=!S.opX[\''+id+'\'];render()">';
+  for(var i=0;i<n;i++){var p=P[i];h+='<tr>'
+   +(i?'':'<td'+rs+' style="border-left:4px solid '+col(s.lvl)+'"><b>'+esc(s.name)+'</b><div class="small muted">'+[id,esc(s.sup||''),s.open?s.open+'–'+s.close:''].filter(Boolean).map(function(x){return '<span class="nb">'+x+'</span>';}).join(' · ')+'</div></td>')
+   +(p?'<td class="opp"><span onclick="'+opsWho(p,dd)+'" style="cursor:pointer">'+esc(p.name)+'</span>'+opsSup(p)+'</td><td class="opp">'+(p.gin||OPS_G)+'</td><td class="opp">'+opsC(p,s)+'</td><td class="opp">'+opsV(p,s)+'</td>'
+     :'<td class="muted">'+(s.past?oz('这天没人上班','Tidak ada staf masuk'):oz('还没人打卡','Belum ada absen'))+'</td><td>'+OPS_G+'</td><td>'+OPS_G+'</td><td>'+OPS_G+'</td>')
+   +(i?'':'<td'+rs+'>'+opsRp(s)+'</td><td'+rs+'>'+opsKu(s)+'</td><td'+rs+'>'+(s.flags.length?s.flags.map(function(f){return opsFlag(f,s.past,1);}).join(''):'<span style="color:#1e8e3e">✓</span>')+'</td>')+'</tr>';}
+  h+='</tbody>';
+  if(X[s.id])h+='<tbody class="opx"><tr><td colspan="8" style="background:#fafaf8;padding:10px 14px">'+opsCard3(s,isT,dd)+'</td></tr></tbody>';});
+ return h+'</table></div><div class="small muted" style="margin-top:6px">'+oz('点时间看交的内容和照片；点人名看这个人的记录；点一行看现金和店员反馈','Klik jam untuk lihat isi & foto; klik nama untuk riwayat staf; klik baris untuk tunai & laporan staf')+'</div>';}
 /** 手机：一家店一张卡 */
 function opsCard3(s,isT,dd){var bc=s.lvl==='red'?'#d93025':s.lvl==='yellow'?'#f0a500':'#1e8e3e',st='padding:9px 0;border-top:1px solid #eee;font-size:calc(14px*var(--fz,1))';
  var row=function(a,b){return '<div style="'+st+';display:flex;justify-content:space-between;gap:10px"><span class="muted">'+a+'</span><span style="text-align:right">'+b+'</span></div>';};
@@ -2782,10 +2834,12 @@ function scCheckin(){if(!S.geoAsked){S.geoAsked=1;setTimeout(askGeo,50);}var v=S
   h+='<button class="btn" '+(ok?'':'disabled')+' onclick="doCheckin()">'+t('next')+'</button>';}
  return h;}
 function pickStore(id){var s=S.boot.stores.find(function(x){return x.id===id});S.v.storeId=id;S.v.storeName=s?s.name:'';S.v.storeType=s?s.type:'';saveDraft();render();}
-function photoBlock(key,label,n,front,ids,album){ids=ids||[];(window.PH_LBL=window.PH_LBL||{})[key]=label;return '<div class="slot"><div>📷 '+esc(label)+' ('+ids.length+'/'+n+')</div>'+thumbHtml(ids,n>1?key:'')+(n>1&&ids.length?'<div class="small muted" style="margin-top:4px">'+(L==='zh'?'哪张拍得不好，点那张右上角的 ✕ 删掉再重拍，其他照片不受影响':'Foto yang kurang bagus: ketuk ✕ di pojok foto itu lalu foto ulang; foto lain tetap aman')+'</div>':'')+(ids.length<n?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+')">'+t('takephoto')+'</button>'+(album?'<button class="btn btn2" onclick="snap(\''+key+'\',0,1)">'+(L==='zh'?'从相册上传照片':'Upload foto dari galeri')+'</button>':''):(n===1?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+',0,1)">'+t('retake')+'</button>':''))+'</div>';}
+function photoBlock(key,label,n,front,ids,album){var lo=lostPh(key,ids),mt=memTip(ids);ids=mLive(ids);(window.PH_LBL=window.PH_LBL||{})[key]=label;return '<div class="slot"><div>📷 '+esc(label)+' ('+ids.length+'/'+n+')</div>'+lo+thumbHtml(ids,n>1?key:'')+mt+(n>1&&ids.length?'<div class="small muted" style="margin-top:4px">'+(L==='zh'?'哪张拍得不好，点那张右上角的 ✕ 删掉再重拍，其他照片不受影响':'Foto yang kurang bagus: ketuk ✕ di pojok foto itu lalu foto ulang; foto lain tetap aman')+'</div>':'')+(ids.length<n?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+')">'+t('takephoto')+'</button>'+(album?'<button class="btn btn2" onclick="snap(\''+key+'\',0,1)">'+(L==='zh'?'从相册上传照片':'Upload foto dari galeri')+'</button>':''):(n===1?'<button class="btn btn2" onclick="snap(\''+key+'\','+(front?1:0)+',0,1)">'+t('retake')+'</button>':''))+'</div>';}
 var PH={selfie:'startSelfieIds',front:'frontIds',outselfie:'endSelfieIds',group:'groupIds'};
-function snap(key,front,album,rep){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;
- takePhoto(key,!!front,function(id){if(key==='selfie'&&S.lastGeo)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;var p=PH[key];if(rep){var olds=key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds||[]):p?(S.v[p]||[]):((S.v.answers[key]||{}).photoIds||[]);olds.forEach(function(o){var mm=S.v.media[o];if(mm&&!mm.url&&!inflight[o]){delete S.v.media[o];mdel(o);}});}if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];b.badIds=(rep?[]:(b.badIds||[])).concat(id);}else if(p){S.v[p]=(rep?[]:(S.v[p]||[])).concat(id);}else{var a=S.v.answers[key]=S.v.answers[key]||{};a.photoIds=(rep?[]:(a.photoIds||[])).concat(id);}saveDraft();render();if(!S.lastGeo)geoNag();},!!album);}
+function snap(key,front,album,rep){if(key==='selfie'&&S.lastGeo&&!S.v.visitId)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;
+ takePhoto(key,!!front,function(id){if(key==='selfie'&&S.lastGeo&&!S.v.visitId)S.v.startGeo=S.lastGeo;if(key==='outselfie'&&S.lastGeo)S.v.endGeo=S.lastGeo;var p=PH[key];if(rep){var olds=key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds||[]):p?(S.v[p]||[]):((S.v.answers[key]||{}).photoIds||[]);olds.forEach(function(o){var mm=S.v.media[o];if(mm&&!mm.url&&!inflight[o]){delete S.v.media[o];mdel(o);}});}
+   else{var ol=(key.indexOf('bad_')===0?((S.v.answers[key.slice(4)]||{}).badIds):p?S.v[p]:((S.v.answers[key]||{}).photoIds))||[],lx=ol.filter(function(o){return !mLive([o]).length})[0];if(lx)mDrop(S.v,lx);}   // 补拍一张，去掉一张丢了的
+   if(key.indexOf('bad_')===0){var b=S.v.answers[key.slice(4)];b.badIds=(rep?[]:(b.badIds||[])).concat(id);}else if(p){S.v[p]=(rep?[]:(S.v[p]||[])).concat(id);}else{var a=S.v.answers[key]=S.v.answers[key]||{};a.photoIds=(rep?[]:(a.photoIds||[])).concat(id);}saveDraft();render();if(!S.lastGeo)geoNag();},!!album);}
 function geoNag(){var now=Date.now();if(S.geoNagAt&&now-S.geoNagAt<120000)return;S.geoNagAt=now;var e=document.getElementById('toast');e.style.whiteSpace='pre-line';e.style.borderRadius='12px';e.style.width='88%';e.style.bottom='90px';var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua);
  var br=/SamsungBrowser/i.test(ua)?'Samsung Internet':/EdgiOS|EdgA|Edg\//i.test(ua)?'Edge':/FxiOS|Firefox/i.test(ua)?'Firefox':/OPiOS|OPR|Opera/i.test(ua)?'Opera':/CriOS|Chrome/i.test(ua)?'Chrome':ios?'Safari':(L==='zh'?'浏览器':'browser');
  var app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
@@ -2803,7 +2857,7 @@ function item(code){return S.boot.items.find(function(i){return i.code===code})}
 function autoNA(c){return ((S.boot&&S.boot.autoNA)||['B.8','C.3']).indexOf(c)>=0;}
 function naAllowed(it){return String(it.picNA)==='Y'&&S.user&&S.user.kind==='PIC';}
 function needBad(it,a){return a.level&&a.level!=='100'&&a.level!=='NA'&&(it.sec!=='C'||it.code==='C.0')&&it.code!=='B.8';}
-function badBlock(code,ids){ids=ids||[];return '<div class="slot" style="border-color:#b3261e"><div>📷 '+t('badPhoto')+' ('+ids.length+')</div>'+thumbHtml(ids,'bad_'+code)+'<button class="btn btn2" onclick="snap(\'bad_'+code+'\',0)">'+(ids.length?t('addBad'):t('takephoto'))+'</button></div>';}
+function badBlock(code,ids){var lo=lostPh('bad_'+code,ids),mt=memTip(ids);ids=mLive(ids);return '<div class="slot" style="border-color:#b3261e"><div>📷 '+t('badPhoto')+' ('+ids.length+')</div>'+lo+thumbHtml(ids,'bad_'+code)+mt+'<button class="btn btn2" onclick="snap(\'bad_'+code+'\',0)">'+(ids.length?t('addBad'):t('takephoto'))+'</button></div>';}
 function itemCard(code,extra){var it=item(code),a=S.v.answers[code]=S.v.answers[code]||{};
  if(autoNA(code)){a.level='NA';return '<div class="card" style="opacity:.75"><h3>'+it.code+' '+esc(f(it,'title'))+'</h3>'+(extra||'')+'<div class="small muted">'+t('autoNaNote')+'</div></div>';}
  var h='<div class="card" id="it_'+code.replace('.','_')+'"><h3>'+it.code+' '+esc(f(it,'title'))+' <span class="muted">· '+it.pts+'</span></h3><div class="small">'+esc(f(it,'std'))+'</div><div class="small muted" style="margin-top:4px">'+t('lowest')+'</div>'+(extra||'');
@@ -2815,12 +2869,12 @@ function itemCard(code,extra){var it=item(code),a=S.v.answers[code]=S.v.answers[
  return h+'</div>';}
 function setLv(c,l){var a=S.v.answers[c];a.level=l;a.red=false;saveDraft();render();}
 function setRed(c,on){var a=S.v.answers[c];a.red=on;a.level=on?'0':'';saveDraft();render();}
-function itemDone(code){var it=item(code),a=S.v.answers[code]||{};if(!a.level)return false;if(a.level==='NA')return true;if(!a.skipPhoto&&(a.photoIds||[]).length<(Number(it.photos)||0))return false;if(needBad(it,a)&&!(a.badIds||[]).length)return false;if(a.level!=='100'&&!(a.note||'').trim())return false;return true;}
+function itemDone(code){var it=item(code),a=S.v.answers[code]||{};if(!a.level)return false;if(a.level==='NA')return true;if(!a.skipPhoto&&mLive(a.photoIds).length<(Number(it.photos)||0))return false;if(needBad(it,a)&&(!(a.badIds||[]).length||mLive(a.badIds).length<a.badIds.length))return false;if(a.level!=='100'&&!(a.note||'').trim())return false;return true;}
 
 // ---------- STANDARD visit ----------
 var STEPS=[null,'s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'];
 function scStd(){var v=S.v;if(!v.visitId)return scCheckin();
- var n=v.step,h='<div class="top"><span>'+(L==='zh'?'第 '+n+' 步 / 共 10 步':'Langkah '+n+' dari 10')+'</span><span>'+esc(v.storeName||v.storeId)+'</span></div><div class="bar"><i style="width:'+(n*10)+'%"></i></div>';
+ var n=v.step,h='<div class="top"><span>'+(L==='zh'?'第 '+n+' 步 / 共 10 步':'Langkah '+n+' dari 10')+'</span><span>'+esc(v.storeName||v.storeId)+'</span></div><div class="bar"><i style="width:'+(n*10)+'%"></i></div>'+lostTop();
  h+=window['std_'+STEPS[n]]();
  return h;}
 function nav(ok){return '<div class="row"><button class="btn btn2" onclick="go(-1)">'+t('back')+'</button><button class="btn" onclick="go(1,'+(ok?1:0)+')">'+t('next')+'</button></div>';}
@@ -2828,7 +2882,7 @@ function go(d,ok){if(d>0&&!ok)return showMiss(stepMiss(S.v.step));missClose();S.
 function codesDone(cs){return cs.every(itemDone);}
 function M(zh,id){return L==='zh'?zh:id;}
 function itemMiss(code){var it=item(code),a=S.v.answers[code]||{},r=[];if(!a.level)return [M('没选档位','belum pilih nilai')];if(a.level==='NA')return r;
- var need=Number(it.photos)||0,n=(a.photoIds||[]).length;if(!a.skipPhoto&&n<need)r.push(M('照片还差 '+(need-n)+' 张','foto kurang '+(need-n)));
+ var need=Number(it.photos)||0,n=mLive(a.photoIds).length,ls=(!a.skipPhoto&&n<(a.photoIds||[]).length&&n<need)||(needBad(it,a)&&mLive(a.badIds).length<(a.badIds||[]).length);if(ls)r.push(M('照片丢失，请重拍','Foto hilang, foto ulang'));else if(!a.skipPhoto&&n<need)r.push(M('照片还差 '+(need-n)+' 张','foto kurang '+(need-n)));
  if(needBad(it,a)&&!(a.badIds||[]).length)r.push(M('没拍问题特写','belum foto dekat masalah'));
  if(a.level!=='100'&&!(a.note||'').trim())r.push(M('没写说明（不是 100% 要写原因）','belum isi keterangan (wajib jika bukan 100%)'));return r;}
 function codesMiss(cs){var out=[];cs.forEach(function(c){var r=itemMiss(c);if(r.length)out.push({id:'it_'+c.replace('.','_'),msg:c+' '+r.join('、')});});return out;}
@@ -2842,19 +2896,19 @@ function stepMiss(n){var v=S.v,c=v.ctx,out=[];
  if(n===6)return codesMiss(['B.8']);
  if(n===7){var s=v.sales||{};if(!s.staff)out.push({id:'rq_staff',msg:M('没选被考核的店员','belum pilih staf')});
   var lm=s.learnMap||{},nl=T.gaps.filter(function(o){return !lm[o[1]]});if(nl.length)out.push({id:'rq_staff',msg:M('学习情况还有 '+nl.length+' 项没选：'+nl.map(function(o){return o[1]}).join('、'),'status belajar belum dipilih: '+nl.map(function(o){return o[0]}).join(', '))});
-  if(!v.rec.rec1)out.push({id:'rq_rec1',msg:M('录音 1 没录','rekaman 1 belum ada')});
+  if(!recLive('rec1'))out.push({id:'rq_rec1',msg:v.rec.rec1?M('录音丢失，请重录','Rekaman hilang, rekam ulang'):M('录音 1 没录','rekaman 1 belum ada')});
   out=out.concat(codesMiss(['C.1','C.3','C.4','C.5','C.7']));
-  if(!v.rec.rec2)out.push({id:'rq_rec2',msg:M('录音 2 没录','rekaman 2 belum ada')});
+  if(!recLive('rec2'))out.push({id:'rq_rec2',msg:v.rec.rec2?M('录音丢失，请重录','Rekaman hilang, rekam ulang'):M('录音 2 没录','rekaman 2 belum ada')});
   out=out.concat(codesMiss(['C.6']));
-  if(!(v.groupIds||[]).length)out.push({id:'rq_group',msg:M('没拍和店员的合照','belum foto bersama staf')});
+  if(!mLive(v.groupIds).length)out.push({id:'rq_group',msg:(v.groupIds||[]).length?M('照片丢失，请重拍','Foto hilang, foto ulang'):M('没拍和店员的合照','belum foto bersama staf')});
   var cl=(s.comment||'').trim().length;if(cl<20)out.push({id:'rq_comment',msg:M('评语至少 20 个字，现在只有 '+cl+' 个','komentar minimal 20 karakter, sekarang '+cl)});
   return out;}
  if(n===8)return codesMiss(['D.1','D.2','D.3','D.6']);
  if(n===9){v.fix=v.fix||{};var s9=v.sales||{};
-  if(cTrain().length){if(!(s9.coachTopics||[]).length)out.push({id:'rq_coach',msg:M('没选培训了哪些','belum pilih topik pelatihan')});if(!v.rec.rec3)out.push({id:'rq_rec3',msg:M('培训后的录音 3 没录','rekaman 3 belum ada')});if(s9.coachResult!=='已经会了')out.push({id:'rq_after',msg:M('还没确认店员培训后已达标','belum konfirmasi staf sudah sesuai standar')});}
+  if(cTrain().length){if(!(s9.coachTopics||[]).length)out.push({id:'rq_coach',msg:M('没选培训了哪些','belum pilih topik pelatihan')});if(!recLive('rec3'))out.push({id:'rq_rec3',msg:v.rec.rec3?M('录音丢失，请重录','Rekaman hilang, rekam ulang'):M('培训后的录音 3 没录','rekaman 3 belum ada')});if(s9.coachResult!=='已经会了')out.push({id:'rq_after',msg:M('还没确认店员培训后已达标','belum konfirmasi staf sudah sesuai standar')});}
   otherFail().forEach(function(it){var x=v.fix[it.code]||{},id='rq_fix_'+it.code.replace('.','_');
    if(!x.action)out.push({id:id,msg:it.code+M(' 没选「现场已解决 / 需要整改」',' belum pilih selesai / perbaikan')});
-   else if(x.action==='solved'&&!((v.answers['fix_'+it.code]||{}).photoIds||[]).length)out.push({id:id,msg:it.code+M(' 没拍解决后的照片',' belum foto setelah diperbaiki')});
+   else if(x.action==='solved'&&!mLive((v.answers['fix_'+it.code]||{}).photoIds).length)out.push({id:id,msg:((v.answers['fix_'+it.code]||{}).photoIds||[]).length?it.code+M(' 照片丢失，请重拍',' Foto hilang, foto ulang'):it.code+M(' 没拍解决后的照片',' belum foto setelah diperbaiki')});
    else if(x.action==='rectify'&&!String(v.answers[it.code].note||'').trim())out.push({id:id,msg:it.code+M(' 没写问题说明（门店会看到）',' penjelasan temuan belum diisi')});});
   if(!(v.helped||'').trim())out.push({id:'rq_end',msg:M('没写「这次帮门店解决了什么」','belum isi apa yang dibantu')});
   var dl=dutyList();if(!dl.length)out.push({id:'rq_duty',msg:M('没选现在在岗几人','belum pilih jumlah staf bertugas')});else if(dl.some(function(x){return !x.trim()}))out.push({id:'rq_duty',msg:M('在岗店员名字没填完','nama staf bertugas belum lengkap')});
@@ -2921,7 +2975,7 @@ function std_s7(){var v=S.v,c=v.ctx,s=v.sales=v.sales||{};var a3=v.answers['C.3'
  h+='<div class="card"><h3>'+t('quiz')+'</h3>'+(c.quiz||[]).map(function(q){return '<div class="q">'+esc(L==='zh'?q.q_zh:q.q_id)+'<div class="ans">'+t('answer')+': '+esc(L==='zh'?q.a_zh:q.a_id)+'</div></div>'}).join('')+'</div>'+recUI('rec2',1,5)+itemCard('C.6');
  h+='<div class="card" id="rq_group">'+photoBlock('group',t('groupphoto'),1,false,v.groupIds)+'<textarea id="rq_comment" placeholder="'+t('comment')+'" oninput="S.v.sales.comment=this.value;saveDraft();var c=document.getElementById(\'cmtN\');if(c)c.textContent=this.value.trim().length">'+esc(s.comment||'')+'</textarea><div class="small muted">'+(L==='zh'?'至少 20 个字，现在 ':'Minimal 20 karakter, sekarang ')+'<b id="cmtN">'+(s.comment||'').trim().length+'</b></div></div>';
 
- var ok=s.staff&&s.learned&&v.rec.rec1&&v.rec.rec2&&codesDone(['C.1','C.3','C.4','C.5','C.6','C.7'])&&(v.groupIds||[]).length&&(s.comment||'').trim().length>=20;
+ var ok=s.staff&&s.learned&&recLive('rec1')&&recLive('rec2')&&codesDone(['C.1','C.3','C.4','C.5','C.6','C.7'])&&mLive(v.groupIds).length&&(s.comment||'').trim().length>=20;
  return h+nav(ok);}
 function setLearn(i,v){var s=S.v.sales;s.learnMap=s.learnMap||{};s.learnMap[T.gaps[i][1]]=v;var ks=T.gaps.map(function(o){return o[1]}),ans=ks.filter(function(k){return s.learnMap[k]});if(ans.length===ks.length){var no=ks.filter(function(k){return s.learnMap[k]==='N'});s.gaps=no;s.learned=no.length===0?'都学过':no.length===ks.length?'没学过':'部分学过';}else{s.learned='';s.gaps=[];}saveDraft();render();}
 function togGap(g){var s=S.v.sales;s.gaps=s.gaps||[];var i=s.gaps.indexOf(g);i<0?s.gaps.push(g):s.gaps.splice(i,1);saveDraft();render();}
@@ -2951,8 +3005,8 @@ function std_s10(){var v=S.v;var h='<h2>'+t('checkout')+'</h2><div class="card">
  var n=pending();h+=upBox();
  h+='<button id="subBtn" class="btn" '+((v.endSelfieIds||[]).length&&!n?'':'disabled')+' onclick="submitStd()">'+t('submit')+'</button><button class="btn btn2" onclick="go(-1)">'+t('back')+'</button>';return h;}
 function mins(){return (Date.now()+OFF-new Date(S.v.startTime.replace(' ','T')))/60000;}
-function submitStd(force){var v=S.v;if(recBlock())return;if(!v.endGeo)return needGeo(function(g){v.endGeo=g;saveDraft();submitStd(force);});if(pending())return toast(t('waitUp'));if(!force&&mins()<30){ask(t('minTime'),function(){submitStd(1)});return;}
- var ans={};Object.keys(v.answers).forEach(function(k){if(k.indexOf('fix_')===0)return;var a=v.answers[k];ans[k]={level:a.level,note:(a.skipPhoto?'['+(item(k)?f(item(k),'skip'):'skip')+'] ':'')+(a.note||''),red:!!a.red,photos:(a.photoIds||[]).concat(a.level!=='100'?(a.badIds||[]):[]).map(murl)};});
+function submitStd(force){var v=S.v;if(recBlock()||lostGo())return;if(!v.endGeo)return needGeo(function(g){v.endGeo=g;saveDraft();submitStd(force);});if(pending())return toast(t('waitUp'));if(!force&&mins()<30){ask(t('minTime'),function(){submitStd(1)});return;}
+ var ans={};Object.keys(v.answers).forEach(function(k){if(k.indexOf('fix_')===0)return;var a=v.answers[k];ans[k]={level:a.level,note:(a.skipPhoto?'['+(item(k)?f(item(k),'skip'):'skip')+'] ':'')+(a.note||''),red:!!a.red,photos:(a.photoIds||[]).concat(a.level!=='100'?(a.badIds||[]):[]).map(murl).filter(Boolean)};});
  var cs=['C.0','C.1','C.3','C.4','C.5','C.6','C.7'],e=0,p=0;cs.forEach(function(c){var a=v.answers[c];if(a&&a.level&&a.level!=='NA'){var pts=Number(item(c).pts);e+=pts*Number(a.level)/100;p+=pts;}});
  var s=v.sales||{};
  var payload={visitId:v.visitId,storeId:v.storeId,startTime:v.startTime,startGeo:v.startGeo||null,startDist:v.startDist,startSelfie:(v.startSelfieIds||[]).map(murl).concat((v.frontIds||[]).map(murl)).join('\n'),
@@ -2963,7 +3017,8 @@ function submitStd(force){var v=S.v;if(recBlock())return;if(!v.endGeo)return nee
  busyOn(t('submitting'));run('submitStd',[S.token,payload],function(r){busyOff();localStorage.removeItem(DRAFT_KEY);S.v=null;document.getElementById('app').innerHTML='<div class="card"><h2>✓ '+t('done')+'</h2><div>'+t('score')+': <b>'+r.total+'</b> · '+esc(gradeT(r.grade))+'</div><div class="small">'+Math.round(r.minutes)+' '+t('minutes')+(r.flags&&r.flags.length?' · <span class="warn">'+esc(flagTxt(r.flags))+'</span>':'')+'</div><button class="btn" onclick="render()">'+t('home')+'</button></div>';},function(e){busyOff();toast(t('err')+': '+e);});}
 
 // ---------- SPOT check ----------
-function scSpot(){var v=S.v;if(!v.visitId)return scCheckin();
+function scSpot(){var v=S.v;if(!v.visitId)return scCheckin();var lt=lostTop();return lt+scSpot0();}
+function scSpot0(){var v=S.v;
  if(v.items.length&&!v.guideSeen)return spotGuide();
  if(!v.items.length)return '<div class="card">'+t('nosku')+'</div><button class="btn btn2" onclick="S.v=null;localStorage.removeItem(DRAFT_KEY);render()">'+t('home')+'</button>';
  if(v.idx>=v.items.length)return spotEnd();
@@ -2992,15 +3047,15 @@ function spotWhy(i){if(!i.reason)return false;if(!spotRs(i).some(function(o){ret
 function spotNote(i){return Number(i.actual)===Number(i.pos)?'':(i.reason||'');}
 function spotNoteTr(n){if(L==='zh'||!n)return n;var a=SPOT_LESS.concat(SPOT_MORE);for(var k=0;k<a.length;k++){if(n.indexOf(a[k][1])===0)return a[k][0]+n.slice(a[k][1].length).replace(/^：/,': ');}return n;}
 function spotSetR(k){var i=S.v.items[S.v.idx];i.reason=spotRs(i)[k][1];saveDraft();render();}
-function spotDone(k){var v=S.v,i=v.items[k],g=(v.answers['g_'+k]||{}).photoIds||[],p=(v.answers['p_'+k]||{}).photoIds||[];return !!(g.length&&p.length&&i.actual!==''&&i.actual!=null&&i.pos!==''&&i.pos!=null&&(Number(i.actual)===Number(i.pos)||spotWhy(i)));}
+function spotDone(k){var v=S.v,i=v.items[k],g=mLive((v.answers['g_'+k]||{}).photoIds),p=mLive((v.answers['p_'+k]||{}).photoIds);return !!(g.length&&p.length&&i.actual!==''&&i.actual!=null&&i.pos!==''&&i.pos!=null&&(Number(i.actual)===Number(i.pos)||spotWhy(i)));}
 function spotGrid(){var v=S.v;return '<div class="card"><div class="small muted">'+(L==='zh'?'点编号可以跳到任一个 SKU；绿色 = 已填完。可以先盘好盘的，最后再回来补。':'Ketuk nomor untuk lompat ke SKU mana saja; hijau = sudah lengkap. Boleh hitung yang mudah dulu, lalu kembali.')+' <a href="#" style="color:#1565c0" onclick="S.v.guideSeen=0;render();window.scrollTo(0,0);return false">'+(L==='zh'?'看拍照示例':'Lihat contoh foto')+'</a></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+v.items.map(function(x,k){var dn=spotDone(k),cur=k===v.idx;return '<div onclick="S.v.idx='+k+';saveDraft();render()" style="width:36px;height:32px;line-height:32px;text-align:center;border-radius:6px;font-size:calc(13px*var(--fz,1));cursor:pointer;'+(dn?'background:#2e7d32;color:#fff;':'background:#fff;border:1px solid #bbb;')+(cur?'outline:3px solid #FDCD17;':'')+'">'+(k+1)+'</div>'}).join('')+'<div onclick="S.v.idx='+v.items.length+';saveDraft();render()" style="padding:0 10px;height:32px;line-height:32px;border-radius:6px;font-size:calc(13px*var(--fz,1));background:#111;color:#FDCD17;cursor:pointer">'+(L==='zh'?'提交':'Kirim')+'</div></div></div>';}
 function spotGo(d){S.v.idx=Math.max(0,Math.min(S.v.items.length,S.v.idx+d));saveDraft();render();window.scrollTo(0,0);}
 function spotEnd(){var v=S.v,miss=v.items.map(function(x,k){return k}).filter(function(k){return !spotDone(k)}),same=v.items.filter(function(i){return Number(i.actual)===Number(i.pos)}).length;
  var h='<div class="card"><h2>'+same+'/'+v.items.length+' '+t('spotDone')+'</h2>'+v.items.map(function(i,k){var d=Number(i.actual)-Number(i.pos);return d?'<div class="small warn" onclick="S.v.idx='+k+';render()">'+esc(i.name)+': '+(d>0?'+':'')+d+'</div>':''}).join('')+'</div>';
  h+='<div class="card">'+photoBlock('outselfie',t('outselfie'),1,true,v.endSelfieIds)+'<div class="small" style="margin-top:8px">'+geoLine()+'</div></div>';var n=pending();h+=upBox();
  if(miss.length)h='<div class="card" style="border:2px solid #b3261e"><b class="warn">'+(L==='zh'?'还有 '+miss.length+' 个 SKU 没填完，填完才能提交：':'Masih '+miss.length+' SKU belum lengkap, lengkapi dulu sebelum kirim:')+'</b>'+miss.map(function(k){return '<div class="opt" onclick="S.v.idx='+k+';saveDraft();render()"><span>'+(k+1)+'. '+esc(v.items[k].name)+'</span><span>›</span></div>'}).join('')+'</div>'+h;
- return spotGrid()+h+'<button id="subBtn" class="btn" '+((v.endSelfieIds||[]).length&&!n&&!miss.length?'':'disabled')+' onclick="submitSpot()">'+(L==='zh'?'提交抽检结果':'Kirim hasil stock opname')+'</button><button class="btn btn2" onclick="spotGo(-1)">'+t('back')+'</button>';}
-function submitSpot(force){var v=S.v;if(recBlock())return;if(!v.endGeo)return needGeo(function(g){v.endGeo=g;saveDraft();submitSpot(force);});if(v.items.some(function(x,k){return !spotDone(k)}))return toast(L==='zh'?'还有 SKU 没填完':'Masih ada SKU belum lengkap');if(pending())return toast(t('waitUp'));if(!force&&mins()<20){ask(t('minTimeSpot'),function(){submitSpot(1)});return;}
+ return spotGrid()+h+'<button id="subBtn" class="btn" '+((v.endSelfieIds||[]).length&&!n&&(!miss.length||lostList().length)?'':'disabled')+' onclick="submitSpot()">'+(L==='zh'?'提交抽检结果':'Kirim hasil stock opname')+'</button><button class="btn btn2" onclick="spotGo(-1)">'+t('back')+'</button>';}
+function submitSpot(force){var v=S.v;if(recBlock()||lostGo())return;if(!v.endGeo)return needGeo(function(g){v.endGeo=g;saveDraft();submitSpot(force);});if(v.items.some(function(x,k){return !spotDone(k)}))return toast(L==='zh'?'还有 SKU 没填完':'Masih ada SKU belum lengkap');if(pending())return toast(t('waitUp'));if(!force&&mins()<20){ask(t('minTimeSpot'),function(){submitSpot(1)});return;}
  var p={visitId:v.visitId,storeId:v.storeId,startTime:v.startTime,startDist:v.startDist,startGeo:v.startGeo||null,endGeo:v.endGeo||null,startSelfie:(v.startSelfieIds||[]).map(murl).join('\n'),endSelfie:(v.endSelfieIds||[]).map(murl).join('\n'),
   items:v.items.map(function(i,k){return {sku:i.sku,name:i.name,shared:i.shared,actual:i.actual,pos:i.pos,recount:'',note:spotNote(i),goodsPhoto:((v.answers['g_'+k]||{}).photoIds||[]).map(murl).join('\n'),posPhoto:((v.answers['p_'+k]||{}).photoIds||[]).map(murl).join('\n')}})};
  busyOn(t('submitting'));run('submitSpot',[S.token,p],function(r){busyOff();localStorage.removeItem(DRAFT_KEY);S.v=null;document.getElementById('app').innerHTML='<div class="card"><h2>✓ '+t('done')+'</h2><div>'+r.same+'/'+r.count+' '+t('spotDone')+'</div><div class="small">'+Math.round(r.minutes)+' '+t('minutes')+(r.flags.length?' · <span class="warn">'+esc(flagTxt(r.flags))+'</span>':'')+'</div><button class="btn" onclick="render()">'+t('home')+'</button></div>';},function(e){busyOff();toast(t('err')+': '+e);});}
