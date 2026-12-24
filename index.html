@@ -456,7 +456,7 @@ function recStop(force){if(!REC||REC.stopping)return;REC.sec=recClock();if(!forc
 
 // ================= screens =================
 // 版本号 + 自动更新：GitHub 页面会被缓存最多 10 分钟；打开或切回 App 时检查 version.txt，有新版就带新参数重新加载（正在录音/录像时不刷新）
-var APP_VER = '20261224124446';
+var APP_VER = '20261224173000';
 function chkVer(){if(typeof REC!=='undefined'&&REC)return;fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(v){v=v.trim();if(v&&/^\d{14}$/.test(v)&&v!==APP_VER&&sessionStorage.getItem('hub_upd')!==v){sessionStorage.setItem('hub_upd',v);location.replace(location.pathname+'?v='+v);}}).catch(function(){});}
 chkVer();document.addEventListener('visibilitychange',function(){if(!document.hidden)chkVer();});
 // 同一页里点按钮后重画：保持页面和框内的滚动位置不动（换页才回顶部）
@@ -568,7 +568,7 @@ function locStep(){var P=LOCP;if(!P||!S.token||!S.boot||(S.bootStale&&!S.bootFai
   else if(!rc&&(t1==='mine'||(t1==='all'&&ca))){S.finSub=t1;S.finWho=null;}return done();}
  if(k==='exp'){if(!S.ex||!S.ex.data)return false;if(t1==='project'||t1==='store'){S.ex.grp=t1;var ok=t1==='project'?['pool','progress','failed']:['open','exit','closed'];S.ex.tab=ok.indexOf(t2)>=0?t2:ok[0];}return done();}
  if(k==='fix'){if(!S.fx||!S.fx.d)return false;var q=S.fx.d.queue||{};if(t1==='sub'||t1==='mine'||(t1==='q'&&Object.keys(q).length)){S.fx.tab=t1;S.fx.v=null;if(t1==='q')fxQueue();}return done();}
- if(k==='school'){if(!S.sch||!S.sch.d)return false;var p=S.sch.d.me.p;if(t1==='learn'||(t1==='board'&&p.board.length)||(t1==='pub'&&(p.publish||p.approve))){S.sch.tab=t1;if(t1==='pub')schMgmt();if(t1==='board'&&!S.sch.b)schBoard();}return done();}
+ if(k==='school'){if(!S.sch||!S.sch.d)return false;var p=S.sch.d.me.p;if(t1==='learn'||(t1==='board'&&p.board.length)||(t1==='pub'&&(p.publish||p.approve))){S.sch.tab=t1;}return done();}
  return done();}
 LOCP=locRead();
 window.addEventListener('hashchange',function(){var l=locGet(),h=String(location.hash||'').replace(/^#/,'')||'home';if(l!==null&&l!==h){LOCP=locRead()||{k:'home',st:0};render();}});
@@ -1838,6 +1838,8 @@ function xCall(url,fn,args,ok,fail){var ac=window.AbortController?new AbortContr
  var pf=xPfx(url);fetch(pf?HUB_API:url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:pf+fn,args:[S.token].concat(args||[])}),signal:ac?ac.signal:undefined})
  .then(function(x){return x.json()}).then(function(j){clearTimeout(tm);if(j.err){if(String(j.err).indexOf('SESSION_EXPIRED')>=0){EXPIRED=1;logout();return;}(fail||xErr)(j.err);}else ok(j.data);})
  .catch(function(e){clearTimeout(tm);(fail||xErr)(String(e));});}
+function xFailT(){return zi('加载失败，请重试','Gagal memuat, coba lagi');}
+function xRetry(js){return '<div class="card" style="text-align:center;padding:28px 14px"><div class="muted" style="margin-bottom:12px">'+xFailT()+'</div>'+gdBtn(zi('重试','Coba lagi'),js,1)+'</div>';}
 function xErr(e){busyOff();var m=String(e||''),map={NEED_PHOTO:zi('至少要 1 张照片','Minimal 1 foto'),NEED_BODY:zi('写几句说明','Tulis penjelasan'),NEED_CAT:zi('选一下分类','Pilih kategori'),NEED_IMPACT:zi('选一下影响不影响营业','Pilih dampak operasional'),NEED_NOTE:zi('写一下说明','Tulis catatan'),NEED_TO:zi('选转交给谁','Pilih penerima'),NEED_STORE:zi('选一下地点','Pilih lokasi'),
  BAD_STAGE:zi('状态已经变了，已刷新','Status sudah berubah'),NO_ACCESS:zi('没有这个操作的权限','Tidak ada akses'),NEED_TITLE:zi('写标题','Isi judul'),NEED_FILE:zi('先上传文件','Unggah file dulu'),NEED_QUESTIONS:zi('至少一道完整的题（题目、2 个以上选项、标出正确答案）','Minimal 1 soal lengkap (pertanyaan, min. 2 pilihan, jawaban benar ditandai)'),
  REQ_NEEDS_EXAM:zi('必学资料要先挂一场考试才能提交审核','Materi wajib harus punya ujian sebelum diajukan'),FILE_TOO_BIG:zi('文件太大，先压缩','File terlalu besar, kompres dulu'),MAX_TODAY:zi('今天已经考了 3 次','Sudah 3 kali hari ini')};
@@ -1853,10 +1855,12 @@ function lpStat(r){var k=r.kind,s=r.status;
  if(k==='feedback')return s==='open'?[zi('待处理','Baru'),'#fff3c4']:s==='fwd'?[zi('已转交','Diteruskan'),'#e3ecf8']:[r.close_kind==='to_repair'?zi('已转成报修','Jadi perbaikan'):zi('已回复','Dibalas'),'#e6f4ea'];
  return s==='open'?[zi('待处理','Baru'),'#fff3c4']:[zi('已处理','Sudah ditangani'),'#e6f4ea'];}
 function pl(x){return '<span style="color:#141414;background:'+x[1]+';border-radius:6px;padding:2px 8px;font-size:calc(12px*var(--fz,1));font-weight:700;white-space:nowrap">'+x[0]+'</span>';}
-function mHead(title,tabs,cur,onc){return '<div class="dhead pb">'+(S._desk?'<div class="dtitle">'+title+'</div>':'<h2 style="margin:4px 0 10px">'+title+'</h2>')+(tabs&&tabs.length>1?'<div class="dtabs">'+tabs.map(function(x){return '<div class="dtab'+(x[0]===cur?' on':'')+'" onclick="'+onc.replace('%v',x[0])+'">'+x[1]+'</div>';}).join('')+'</div>':'')+'</div>';}
+// 页签 / 按钮的点击代码里有几个 %v 就换几个（只换第 1 个会让后面的判断永远不成立：LK School「发布与审核」一直加载中，2026-12-24）
+function vSub(s,v){return s.replace(/%v/g,function(){return String(v);});}
+function mHead(title,tabs,cur,onc){return '<div class="dhead pb">'+(S._desk?'<div class="dtitle">'+title+'</div>':'<h2 style="margin:4px 0 10px">'+title+'</h2>')+(tabs&&tabs.length>1?'<div class="dtabs">'+tabs.map(function(x){return '<div class="dtab'+(x[0]===cur?' on':'')+'" onclick="'+vSub(onc,x[0])+'">'+x[1]+'</div>';}).join('')+'</div>':'')+'</div>';}
 function fxIn(id,ph,v,ta){return ta?'<textarea id="'+id+'" class="gdi" style="width:100%;min-height:90px;box-sizing:border-box" placeholder="'+(ph||'')+'">'+esc(v||'')+'</textarea>':'<input id="'+id+'" class="gdi" style="width:100%;box-sizing:border-box" placeholder="'+(ph||'')+'" value="'+esc(v||'')+'">';}
 function fxV(id){var e=document.getElementById(id);return e?e.value:'';}
-function chipRow(items,cur,onc,multi){return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px">'+items.map(function(x){var on=multi?(cur||[]).indexOf(x[0])>=0:x[0]===cur;return '<button onclick="'+onc.replace('%v',String(x[0]).replace(/'/g,''))+'" style="border-radius:16px;padding:7px 13px;font-size:calc(14px*var(--fz,1));cursor:pointer;border:1px solid '+(on?'#111':'#ccc')+';background:'+(on?'#FDCD17':'#fff')+';font-weight:'+(on?700:400)+'">'+x[1]+'</button>';}).join('')+'</div>';}
+function chipRow(items,cur,onc,multi){return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px">'+items.map(function(x){var on=multi?(cur||[]).indexOf(x[0])>=0:x[0]===cur;return '<button onclick="'+vSub(onc,String(x[0]).replace(/'/g,''))+'" style="border-radius:16px;padding:7px 13px;font-size:calc(14px*var(--fz,1));cursor:pointer;border:1px solid '+(on?'#111':'#ccc')+';background:'+(on?'#FDCD17':'#fff')+';font-weight:'+(on?700:400)+'">'+x[1]+'</button>';}).join('')+'</div>';}
 function lbl(t,n){return '<div style="font-weight:700;font-size:calc(14px*var(--fz,1));margin:14px 0 4px">'+t+(n?' <span class="muted" style="font-weight:400">'+n+'</span>':'')+'</div>';}
 // 照片：压缩到 1600 像素，加时间、地点、人名水印
 function fxPhoto(arr,max,tag,cb){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.setAttribute('data-step','lapor');inp.setAttribute('data-hint',String(tag||''));
@@ -1874,7 +1878,7 @@ function scFix(){var X=S.fx||(fxInit(),S.fx),D=X.d,zh=L==='zh';
  var q=D?D.queue||{}:{},hasQ=D&&Object.keys(q).length;
  var tabs=[['sub',zi('提交','Kirim')]];if(hasQ)tabs.push(['q',zi('待处理','Perlu ditangani')+(fxQN()?'（'+fxQN()+'）':'')]);tabs.push(['mine',zi('我的记录','Riwayat saya')]);
  var h=mHead(zi('报修与反馈','Perbaikan & Laporan'),tabs,X.tab,'S.fx.tab=\'%v\';S.fx.v=null;if(\'%v\'===\'q\')fxQueue();render()');
- if(X.err&&!D)return h+gdEmpty(t('err'));if(!D)return h+'<div class="card">'+t('loading')+'</div>';
+ if(X.err&&!D)return h+xRetry('fxInit();render()');if(!D)return h+'<div class="card">'+t('loading')+'</div>';
  if(X.tab==='q'&&hasQ)return h+fxQueueUI();
  if(X.tab==='mine')return h+fxMineUI();
  var me=D.me||{},n=(D.mine||[]).filter(function(r){return r.status!=='closed';}).length;
@@ -1908,13 +1912,15 @@ function fxRow(r,showWho){var st=lpStat(r),ti=r.kind==='repair'?lpCatName(r.cat)
  if(r.status==='fixed'&&r.fixed_at){var left=3-Math.floor((Date.now()-new Date(r.fixed_at).getTime())/86400000);tags+=pl([zi('还剩 '+Math.max(0,left)+' 天自动关闭','Tutup otomatis '+Math.max(0,left)+' hari'),'#eee']);}
  return '<div class="card" style="cursor:pointer" onclick="fxOpen('+r.id+')"><div style="display:flex;gap:6px;flex-wrap:wrap">'+tags+'</div><div style="font-weight:700;margin-top:6px">'+(lpPlace(r)?esc(lpPlace(r))+' · ':'')+ti+'</div><div class="small muted" style="margin-top:4px">'+lpKind(r.kind)+' #'+r.id+' · '+String(r.at).slice(0,10)+(showWho?' · '+(r.by_name?esc(r.by_name):zi('匿名','Anonim')):'')+(r.handler?' · '+zi('处理人 ','PIC ')+esc(r.handler):'')+(r.eta&&r.status==='doing'?' · '+zi('预计 ','perkiraan ')+r.eta:'')+'</div></div>';}
 function fxMineUI(){var D=S.fx.d,rows=D.mine||[];if(!rows.length)return gdEmpty(zi('还没有提交过','Belum ada'));return rows.map(function(r){return fxRow(r,0);}).join('')+'<div class="small muted">'+zi('只能查看，不能修改。显示最近 90 天。','Hanya bisa dilihat. 90 hari terakhir.')+'</div>';}
-function fxQueue(){var X=S.fx;X.ql=null;X.qloading=1;xCall(LP_API,'queue',[X.q,X.rg||'',X.done],function(r){X.qloading=0;X.ql=r;render();},function(e){X.qloading=0;X.ql={rows:[],regs:[]};xErr(e);render();});}
+// 只认最后一次请求的结果；失败显示出错和「重试」，不显示成「没有单子」
+function fxQueue(){var X=S.fx,n=X.qN=(X.qN||0)+1;X.ql=null;X.qerr=0;X.qloading=1;var mine=function(){return S.fx===X&&n===X.qN;},show=function(){if(S.mod==='fix'&&X.tab==='q'&&!X.v&&!X.form)render();};
+ xCall(LP_API,'queue',[X.q,X.rg||'',X.done],function(r){if(!mine())return;X.qloading=0;X.ql=r;show();},function(){if(!mine())return;X.qloading=0;X.qerr=1;show();});}
 function fxQueueUI(){var X=S.fx,q=X.d.queue||{},segs=[];['repair','feedback','whistle'].forEach(function(k){if(q[k]!=null)segs.push([k,lpKind(k)+' '+q[k]]);});
- if(!X.ql&&!X.qloading)setTimeout(fxQueue,0);
+ if(!X.ql&&!X.qloading&&!X.qerr)fxQueue();
  var h=gdBar(gdSeg(segs,X.q,'S.fx.q=\'%v\';fxQueue();render()')+'<span style="margin-left:auto;display:flex;gap:8px;align-items:center">'+(X.ql&&X.ql.regs&&X.ql.regs.length>1?gdSel([['',zi('全国','Nasional')],['West',zi('西区','Barat')],['East',zi('东区','Timur')]],X.rg,'S.fx.rg=this.value;fxQueue()'):'')+gdSel([['0',zi('没关的','Aktif')],['1',zi('已关闭（60 天）','Selesai (60 hari)')]],String(X.done),'S.fx.done=Number(this.value);fxQueue()')+'</span>');
  if(X.q==='repair')h+='<div class="small muted" style="margin:0 4px 8px">'+zi('影响营业的排最前面，然后是待接单。','Yang mengganggu operasional paling atas, lalu yang menunggu diambil.')+'</div>';
  if(X.q==='whistle')h+='<div class="small muted" style="margin:0 4px 8px">'+zi('保密：只有 Settings 里指定的人看得到。需要调查的，由 HR 把材料转给稽查。','Rahasia: hanya orang yang ditunjuk di Settings yang bisa melihat. Bila perlu investigasi, HR meneruskan bukti ke audit.')+'</div>';
- if(!X.ql)return h+'<div class="card">'+t('loading')+'</div>';if(!X.ql.rows.length)return h+gdEmpty(zi('没有单子','Tidak ada'));
+ if(X.qerr)return h+xRetry('fxQueue();render()');if(!X.ql)return h+'<div class="card">'+t('loading')+'</div>';if(!X.ql.rows.length)return h+gdEmpty(zi('没有单子','Tidak ada'));
  return h+X.ql.rows.map(function(r){return fxRow(r,1);}).join('');}
 function fxOpen(id){busyOn();xCall(LP_API,'get',[id],function(r){busyOff();S.fx.v=r;S.fx.ph=[];render();window.scrollTo(0,0);});}
 function fxDetailUI(){var r=S.fx.v,c=r.can||{},h='<div><span class="back" onclick="S.fx.v=null;render()">‹ '+zi('返回','Kembali')+'</span></div><h2 style="margin:6px 0 10px">'+lpKind(r.kind)+' #'+r.id+'</h2>';
@@ -1951,12 +1957,22 @@ function scCat(c){var x=SC_CAT[c];return x?zi(x[0],x[1]):c;}
 function scTy(m){return {video:zi('视频','Video'),pdf:'PDF',image:zi('图片','Gambar'),text:zi('图文','Teks')}[m]||'';}
 function scRoles(){return [['staff',zi('店员','Staf')],['pic','PIC'],['sm',zi('店长','Kepala toko')],['core',zi('核心人员','Core team')]];}
 function scStat(s){return {draft:[zi('草稿','Draf'),'#eee'],review:[zi('待审核','Menunggu review'),'#fff3c4'],published:[zi('已发布','Terbit'),'#e6f4ea'],rejected:[zi('已退回','Dikembalikan'),'#fdecea'],archived:[zi('已下架','Diarsipkan'),'#eee']}[s]||[s,'#eee'];}
-function schInit(){S.sch={tab:null,seg:'mat'};xCall(SC_API,'boot',[],function(d){S.sch.d=d;var p=d.me.p;S.sch.tab=p.board.length?'board':(p.publish||p.approve)?'pub':'learn';if(S.sch.tab==='board')schBoard();if(S.sch.tab==='pub')schMgmt();render();},function(e){S.sch.err=e;render();});}
-function schMgmt(){xCall(SC_API,'mgmt',[],function(m){S.sch.m=m;render();});}
-function schBoard(){S.sch.b=null;xCall(SC_API,'board',[S.sch.brg||''],function(b){S.sch.b=b;render();});}
+function schInit(){var X=S.sch={tab:null,seg:'mat'};xCall(SC_API,'boot',[],function(d){if(S.sch!==X)return;X.d=d;var p=d.me.p;X.tab=p.board.length?'board':(p.publish||p.approve)?'pub':'learn';render();},function(e){if(S.sch!==X)return;X.err=e;render();});}
+// 取完数据再画页面：人不在 LK School、或正在填表 / 审核 / 考试时不重画，免得打到一半的字没了（first = 表单打开时资料还没取到，取到后要补上下拉选项）
+function schShow(first){var X=S.sch;if(S.mod!=='school'||S.v||!X||X.view||X.rv)return;if(X.mf||X.ef){if(!first)return;schKeep();}render();}
+// 发布与审核的列表。每次叫它都真的去取（保存、提交、审核、下架之后要刷新）；「正在加载就不重复取」只在 schPubUI 自动取数时判断。只认最后一次请求的结果
+function schMgmt(){var X=S.sch,n=X.mN=(X.mN||0)+1;X.mL=1;X.mE=0;
+ xCall(SC_API,'mgmt',[],function(m){if(S.sch!==X||n!==X.mN)return;var first=!X.m;X.mL=0;X.m=m;schShow(first);},function(){if(S.sch!==X||n!==X.mN)return;X.mL=0;if(X.m){if(S.mod==='school')toast(xFailT());return;}X.mE=1;schShow();});}
+// 学习看板。换区域时先清掉旧区域的数字；同一个区域刷新失败，保留原来的
+function schBoard(){var X=S.sch,rg=X.brg||'',n=X.bN=(X.bN||0)+1;if(X.bR!==rg)X.b=null;X.bL=1;X.bE=0;
+ xCall(SC_API,'board',[rg],function(b){if(S.sch!==X||n!==X.bN)return;X.bL=0;X.b=b;X.bR=rg;schShow();},function(){if(S.sch!==X||n!==X.bN)return;X.bL=0;if(X.b){if(S.mod==='school')toast(xFailT());return;}X.bE=1;schShow();});}
+// 我的学习：看完资料、考完试、资料发布或下架后，悄悄更新一次
+function schRe(){var X=S.sch;xCall(SC_API,'boot',[],function(d){if(S.sch!==X)return;X.d=d;schShow();},function(){});}
+// 审核通过、下架会改变看板：旧的看板作废，下次点进去重新取
+function schChg(){var X=S.sch;X.b=null;X.bE=0;X.bL=0;X.bN=(X.bN||0)+1;schRe();}
 function scSchool(){var X=S.sch||(schInit(),S.sch),D=X.d;
  if(X.view)return schViewUI();if(X.mf)return schMatForm();if(X.ef)return schExamForm();if(X.rv)return schReviewUI();
- if(!D)return mHead('LK School')+(X.err?gdEmpty(t('err')):'<div class="card">'+t('loading')+'</div>');
+ if(!D)return mHead('LK School')+(X.err?xRetry('schInit();render()'):'<div class="card">'+t('loading')+'</div>');
  var p=D.me.p,tabs=[];if(p.board.length)tabs.push(['board',zi('学习看板','Dasbor belajar')]);if(p.publish||p.approve)tabs.push(['pub',zi('发布与审核','Terbitkan & review')]);tabs.push(['learn',zi('我的学习','Belajar saya')]);
  var h=mHead('LK School',tabs,X.tab,'S.sch.tab=\'%v\';if(\'%v\'===\'pub\')schMgmt();if(\'%v\'===\'board\'&&!S.sch.b)schBoard();render()');
  if(X.tab==='board')return h+schBoardUI();if(X.tab==='pub')return h+schPubUI();return h+schLearnUI();}
@@ -1971,7 +1987,7 @@ function schLearnUI(){var D=S.sch.d,h='';
  h+=todo.map(function(e){return ecard(e.left>0,e.left>0?'schStart('+e.id+')':'toast(\''+zi('今天已经考了 3 次','Sudah 3 kali hari ini')+'\')','check',esc(e.title),zi(e.n+' 题 · '+e.pass+' 分及格',e.n+' soal · lulus '+e.pass)+(e.due?' · '+e.due:'')+(e.best!=null?' · '+zi('最高 ','tertinggi ')+e.best:'')+' · '+zi('今天还能考 '+e.left+' 次','sisa '+e.left+' kali hari ini'));}).join('');
  h+=ok.map(function(e){return ecard(false,'','check',esc(e.title)+' · '+zi('已通过','Lulus'),zi('最高 '+e.best+' 分 · 考了 '+e.tries+' 次','Tertinggi '+e.best+' · '+e.tries+' kali'));}).join('');
  return h;}
-function schOpen(id){busyOn();xCall(SC_API,'open',[id],function(r){busyOff();S.sch.view={mat:r};render();window.scrollTo(0,0);});}
+function schOpen(id){busyOn();xCall(SC_API,'open',[id],function(r){busyOff();S.sch.view={mat:r};render();window.scrollTo(0,0);schRe();});}
 function schStart(id){busyOn();xCall(SC_API,'start',[id],function(r){busyOff();S.sch.view={ex:r,ans:{}};render();window.scrollTo(0,0);});}
 function schViewUI(){var V=S.sch.view,h='<div><span class="back" onclick="S.sch.view=null;render()">‹ '+zi('返回','Kembali')+'</span></div>';
  if(V.mat){var m=V.mat;h+='<h2 style="margin:6px 0 10px">'+esc(m.title)+'</h2><div class="card"><div class="small muted">'+scCat(m.cat)+' · '+scTy(m.media_type)+(m.req?' · '+zi('必学','Wajib'):'')+(m.due?' · '+m.due:'')+'</div>';
@@ -1986,10 +2002,10 @@ function schViewUI(){var V=S.sch.view,h='<div><span class="back" onclick="S.sch.
  return h+(E.preview?'':'<div style="margin:6px 0 20px">'+gdBtn(zi('交卷','Kirim'),'schSubmit()',1)+'</div>');}
 function schAns(k,i,mu){var A=S.sch.view.ans,c=A[k]||[];A[k]=mu?(c.indexOf(i)>=0?c.filter(function(x){return x!==i;}):c.concat([i])):[i];var y=window.scrollY;render();window.scrollTo(0,y);}
 function schSubmit(){var V=S.sch.view,miss=V.ex.qs.filter(function(q){return !(V.ans[q.k]||[]).length;}).length;if(miss)return toast(zi('还有 '+miss+' 题没答',miss+' soal belum dijawab'));if(!confirm(zi('确定交卷？','Yakin kirim jawaban?')))return;
- busyOn();xCall(SC_API,'submit',[V.ex.id,V.ans,V.ex.started],function(r){busyOff();V.res=r;xCall(SC_API,'boot',[],function(d){S.sch.d=d;});render();});}
+ busyOn();xCall(SC_API,'submit',[V.ex.id,V.ans,V.ex.started],function(r){busyOff();V.res=r;render();schRe();});}
 // 发布与审核
 function schPubUI(){var X=S.sch,M=X.m,p=X.d.me.p,h=gdBar(gdSeg([['mat',zi('资料','Materi')],['exam',zi('考试','Ujian')]],X.seg,'S.sch.seg=\'%v\';render()')+'<span style="margin-left:auto;display:flex;gap:8px">'+gdBtn('+ '+zi('发布资料','Materi baru'),'schNewMat()',1)+gdBtn('+ '+zi('新建考试','Ujian baru'),'schNewExam()')+'</span>');
- if(!M)return h+'<div class="card">'+t('loading')+'</div>';
+ if(!M&&!X.mL&&!X.mE)schMgmt();if(!M)return h+(X.mE?xRetry('schMgmt();render()'):'<div class="card">'+t('loading')+'</div>');
  var list=X.seg==='exam'?M.exams:M.mats,typ=X.seg==='exam'?'exam':'mat';
  var rv=list.filter(function(x){return x.status==='review';}),mine=list.filter(function(x){return (x.status==='draft'||x.status==='rejected');}),pub=list.filter(function(x){return x.status==='published';});
  var card=function(x){var sub=typ==='mat'?scCat(x.cat)+' · '+scTy(x.media_type)+(x.req?' · '+zi('必学','Wajib'):' · '+zi('选学','Pilihan'))+(x.due?' · '+x.due:'')+(x.exam_id?' · '+zi('有考试','ada ujian'):''):zi(x.n+' 题 · '+x.pass+' 分及格',x.n+' soal · lulus '+x.pass)+(x.mat_id?' · '+zi('关联资料','terkait materi'):'')+(x.due?' · '+x.due:'');
@@ -2039,25 +2055,28 @@ function schQT(i,v){var q=S.sch.ef.questions[i];q.type=v;q.ans=[];if(v==='tf')q.
 function schQA(i,j){var q=S.sch.ef.questions[i];q.ans=q.type==='multi'?(q.ans.indexOf(j)>=0?q.ans.filter(function(x){return x!==j;}):q.ans.concat([j])):[j];render();}
 function schQD(i,j){var q=S.sch.ef.questions[i];q.opts.splice(j,1);q.ans=q.ans.filter(function(x){return x!==j;}).map(function(x){return x>j?x-1:x;});render();}
 function schSaveExam(send){schKeep();var F=S.sch.ef;busyOn();xCall(SC_API,'saveExam',[F],function(r){F.id=r.id;if(send){var M=S.sch.m||{},m=F.mat_id?(M.mats||[]).filter(function(x){return String(x.id)===String(F.mat_id);})[0]:null;
-  var typ=m&&(m.status==='draft'||m.status==='rejected')?'mat':'exam',id=typ==='mat'?m.id:r.id;return xCall(SC_API,'send',[typ,id],function(){busyOff();toast(typ==='mat'?zi('资料和考试一起提交审核了','Materi & ujian diajukan'):zi('已提交审核','Diajukan'));S.sch.ef=null;schMgmt();render();},function(e){busyOff();xErr(e);});}
+  var typ=m&&(m.status==='draft'||m.status==='rejected')?'mat':'exam',id=typ==='mat'?m.id:r.id;return xCall(SC_API,'send',[typ,id],function(){busyOff();toast(typ==='mat'?zi('资料和考试一起提交审核了','Materi & ujian diajukan'):zi('已提交审核','Diajukan'));S.sch.ef=null;schMgmt();render();},function(e){busyOff();xErr(e);schMgmt();});}
   busyOff();toast(zi('已存草稿（'+r.n+' 题）','Tersimpan ('+r.n+' soal)'));S.sch.ef=null;schMgmt();render();});}
 function schSend(typ,id){busyOn();xCall(SC_API,'send',[typ,id],function(){busyOff();toast(zi('已提交审核','Diajukan'));schMgmt();});}
-function schArch(typ,id){if(!confirm(zi('下架后店员就看不到了，确定？','Setelah diarsipkan, staf tidak bisa melihat lagi. Yakin?')))return;busyOn();xCall(SC_API,'archive',[typ,id],function(){busyOff();schMgmt();});}
+function schArch(typ,id){if(!confirm(zi('下架后店员就看不到了，确定？','Setelah diarsipkan, staf tidak bisa melihat lagi. Yakin?')))return;busyOn();xCall(SC_API,'archive',[typ,id],function(){busyOff();schMgmt();schChg();});}
 function schPrev(id){busyOn();xCall(SC_API,'getExam',[id],function(e){busyOff();S.sch.view={ex:{id:e.id,title:e.title,pass:e.pass,n:e.questions.length,preview:1,qs:e.questions.map(function(q,k){return {k:k,q:q.q,type:q.type,opts:q.opts.map(function(t,i){return {i:i,t:t};})};})},ans:{}};e.questions.forEach(function(q,k){S.sch.view.ans[k]=q.ans;});render();window.scrollTo(0,0);});}
-function schReview(typ,id){busyOn();xCall(SC_API,typ==='mat'?'getMat':'getExam',[id],function(x){busyOff();S.sch.rv={typ:typ,x:x};if(typ==='mat'&&x.exam_id)xCall(SC_API,'getExam',[x.exam_id],function(e){S.sch.rv.ex=e;render();},function(){});render();window.scrollTo(0,0);});}
+function schReview(typ,id){busyOn();xCall(SC_API,typ==='mat'?'getMat':'getExam',[id],function(x){busyOff();S.sch.rv={typ:typ,x:x};schRvEx();render();window.scrollTo(0,0);});}
+// 审核资料时带出关联考试；取不到要说出来，不能让人以为没有考试就通过了
+function schRvEx(){var R=S.sch.rv;if(R.typ!=='mat'||!R.x.exam_id)return;R.exE=0;var go=function(){if(!S.sch||S.sch.rv!==R||S.mod!=='school')return;R.note=fxV('rvn')||R.note;render();};xCall(SC_API,'getExam',[R.x.exam_id],function(e){R.ex=e;go();},function(){if(R.ex)return;R.exE=1;go();});}
 function schReviewUI(){var R=S.sch.rv,x=R.x,h='<div><span class="back" onclick="S.sch.rv=null;render()">‹ '+zi('返回','Kembali')+'</span></div><h2 style="margin:6px 0 10px">'+zi('审核：','Review: ')+esc(x.title)+'</h2>';
  var aud=x.aud||{},audT=(aud.regions||[]).map(rgn).join('/')+' · '+(aud.stypes||[]).map(function(s){return s==='RS'?'RS/RVS':'LK';}).join('/')+' · '+(aud.roles||[]).map(function(r){return (scRoles().filter(function(y){return y[0]===r;})[0]||[r,r])[1];}).join('/');
  var qv=function(e){return e.questions.map(function(q,i){return '<div style="border-top:1px solid #eee;padding:8px 0"><b>'+(i+1)+'. '+esc(q.q)+'</b>'+q.opts.map(function(o,j){return '<div style="margin-left:14px;'+(q.ans.indexOf(j)>=0?'color:#1e8e3e;font-weight:700':'')+'">'+(q.ans.indexOf(j)>=0?'✓ ':'· ')+esc(o)+'</div>';}).join('')+'</div>';}).join('');};
  if(R.typ==='mat'){h+='<div class="card"><div class="small muted">'+scCat(x.cat)+' · '+scTy(x.media_type)+' · '+(x.req?zi('必学','Wajib')+(x.due?' · '+zi('截止 ','batas ')+x.due:''):zi('选学','Pilihan'))+'<br>'+zi('给谁看：','Untuk: ')+audT+'<br>'+zi('发布人 ','Oleh ')+esc(x.by_nick||'')+'</div>'+
   (x.media_type==='video'&&x.url?'<video src="'+x.url+'" controls style="width:100%;max-width:640px;margin-top:10px;border-radius:10px;background:#000"></video>':x.media_type==='image'&&x.url?'<img src="'+x.url+'" style="max-width:100%;margin-top:10px;border-radius:10px">':x.media_type==='pdf'&&x.url?'<div style="margin-top:10px"><a class="gdb y" style="text-decoration:none" href="'+x.url+'" target="_blank">'+zi('打开 PDF','Buka PDF')+'</a></div>':'')+(x.body?'<div style="white-space:pre-line;margin-top:10px">'+esc(x.body)+'</div>':'')+'</div>';
+  if(R.exE)h+='<div class="small muted" style="margin:0 4px 6px">'+zi('关联考试','Ujian terkait')+'</div>'+xRetry('S.sch.rv.note=fxV(\'rvn\');schRvEx();render()');else if(!R.ex&&x.exam_id)h+='<div class="card">'+t('loading')+'</div>';
   if(R.ex)h+='<div class="card"><b>'+zi('关联考试：','Ujian: ')+esc(R.ex.title)+'</b> <span class="small muted">'+zi(R.ex.questions.length+' 题 · '+R.ex.pass+' 分及格',R.ex.questions.length+' soal · lulus '+R.ex.pass)+'</span>'+qv(R.ex)+'</div>';}
  else h+='<div class="card"><div class="small muted">'+zi(x.questions.length+' 题 · '+x.pass+' 分及格',x.questions.length+' soal · lulus '+x.pass)+(x.due?' · '+x.due:'')+'<br>'+zi('给谁考：','Untuk: ')+audT+'</div>'+qv(x)+'</div>';
- return h+'<div class="card">'+lbl(zi('退回原因（退回时必填）','Alasan (wajib jika dikembalikan)'))+fxIn('rvn','','',1)+'<div style="display:flex;gap:8px;margin-top:10px">'+gdBtn(zi('通过并发布','Setujui & terbitkan'),'schRv(1)',1)+gdBtn(zi('退回修改','Kembalikan'),'schRv(0)')+'</div><div class="small muted" style="margin-top:6px">'+(R.typ==='mat'&&x.exam_id?zi('资料通过时，关联的考试一起发布。','Saat materi disetujui, ujian terkait ikut terbit.'):'')+'</div></div>';}
-function schRv(ok){var R=S.sch.rv,n=(fxV('rvn')||'').trim();if(!ok&&!n)return toast(zi('写退回原因','Tulis alasan'));busyOn();xCall(SC_API,'review',[R.typ,R.x.id,!!ok,n],function(){busyOff();toast(ok?zi('已发布','Terbit'):zi('已退回','Dikembalikan'));S.sch.rv=null;schMgmt();render();});}
+ return h+'<div class="card">'+lbl(zi('退回原因（退回时必填）','Alasan (wajib jika dikembalikan)'))+fxIn('rvn','',R.note||'',1)+'<div style="display:flex;gap:8px;margin-top:10px">'+gdBtn(zi('通过并发布','Setujui & terbitkan'),'schRv(1)',1)+gdBtn(zi('退回修改','Kembalikan'),'schRv(0)')+'</div><div class="small muted" style="margin-top:6px">'+(R.typ==='mat'&&x.exam_id?zi('资料通过时，关联的考试一起发布。','Saat materi disetujui, ujian terkait ikut terbit.'):'')+'</div></div>';}
+function schRv(ok){var R=S.sch.rv,n=(fxV('rvn')||'').trim();if(!ok&&!n)return toast(zi('写退回原因','Tulis alasan'));busyOn();xCall(SC_API,'review',[R.typ,R.x.id,!!ok,n],function(){busyOff();toast(ok?zi('已发布','Terbit'):zi('已退回','Dikembalikan'));S.sch.rv=null;schMgmt();if(ok)schChg();render();});}
 // 学习看板
 function schBoardUI(){var X=S.sch,B=X.b,h='';
  var regs=(X.d.me.p.board||[]);h+=gdBar((regs.length>1?gdSeg([['',zi('全国','Nasional')],['West',zi('西区','Barat')],['East',zi('东区','Timur')]],X.brg||'','S.sch.brg=\'%v\';schBoard();render()'):'')+gdSeg([['store',zi('按门店','Per toko')],['person',zi('按人','Per orang')],['item',zi('按资料','Per materi')]],X.bv||'store','S.sch.bv=\'%v\';render()'));
- if(!B)return h+'<div class="card">'+t('loading')+'</div>';
+ if(!B&&!X.bL&&!X.bE)schBoard();if(!B)return h+(X.bE?xRetry('schBoard();render()'):'<div class="card">'+t('loading')+'</div>');
  if(!B.items.length)return h+gdEmpty(zi('还没有已发布的必学。必学发布后，这里按门店、按人显示完成情况，没完成的排在最前面。','Belum ada materi wajib yang terbit. Setelah terbit, progres per toko & per orang muncul di sini, yang belum selesai paling atas.'));
  var pc=function(a,b){return b?Math.round(100*a/b):0;},bar=function(p){return '<div style="height:6px;background:#eee;border-radius:3px;margin-top:4px"><div style="height:6px;width:'+p+'%;background:'+(p>=80?'#1e8e3e':p>=50?'#FDCD17':'#d93025')+';border-radius:3px"></div></div>';};
  var v=X.bv||'store';
@@ -3357,7 +3376,7 @@ function gdDl(r){var a=document.createElement('a');a.href='data:'+(r.mime||(/\.p
 // ---------- 通用小部件 ----------
 function gdBtn(lbl,click,yellow,dis){return '<button class="gdb'+(yellow?' y':'')+'"'+(dis?' disabled':'')+' onclick="'+click+'">'+lbl+'</button>';}
 function gdSel(opts,cur,onc,w){return '<select class="gdi" onchange="'+onc+'"'+(w?' style="width:'+w+'"':'')+'>'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur==null?'':cur)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
-function gdSeg(opts,cur,onc){return '<div class="gdseg">'+opts.map(function(o){return '<button class="'+(o[0]===cur?'on':'')+'" onclick="'+onc.replace('%v',o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';}
+function gdSeg(opts,cur,onc){return '<div class="gdseg">'+opts.map(function(o){return '<button class="'+(o[0]===cur?'on':'')+'" onclick="'+vSub(onc,o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';}
 function gdBar(inner){return '<div class="gdbar">'+inner+'</div>';}
 function gdEmpty(t){return '<div class="card muted" style="text-align:center;padding:32px 14px">'+t+'</div>';}
 function gdSec(t,sub,right){return '<div style="display:flex;align-items:center;gap:10px;margin:18px 2px 8px"><b style="font-size:calc(16px*var(--fz,1));white-space:nowrap">'+t+'</b>'+(sub?'<span class="small muted">'+sub+'</span>':'')+(right?'<span style="margin-left:auto">'+right+'</span>':'')+'</div>';}
